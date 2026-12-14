@@ -33,7 +33,7 @@ The host's phone runs the game. The messages between phones pass through HiveMQ'
 
 ### At a table with friends
 
-- **Scores are private.** Each player sees only their own points. Everyone sees who won each round and who won the game.
+- **Scores are private while you play.** Each player sees only their own points, plus who won each round. When the game ends, everyone sees the full scoreboard, round by round, and the winner gets a trophy screen first.
 - **Nobody holds the game up.** If a player closes the app or loses signal for 10 seconds, a bot plays their tiles until they're back. If the host goes, another player's phone takes over running the game, and a bot plays the host's seat. When the host comes back, they sit down in their own seat as a player.
 
 ## Play with friends on your Wi-Fi (no internet needed)
