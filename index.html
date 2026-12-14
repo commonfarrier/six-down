@@ -406,6 +406,26 @@ body:has(#ov:not([hidden])) #toast:has(.fct){opacity:0}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}}
 @keyframes winFall{0%{opacity:0;transform:translateY(-20px) rotate(var(--r)) scale(var(--s))}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(100vh) rotate(calc(var(--r) + 720deg)) scale(var(--s))}}
 @media(prefers-reduced-motion:reduce){#win .confetti,#win .tw,#win .shine{display:none}}
+.race{margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.race h3{margin:0;font:800 26px/1.1 var(--disp);letter-spacing:.01em}
+.race>p{margin:4px 0 10px;font-size:14px;color:var(--mute)}
+.race ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.race li{display:grid;grid-template-columns:18px 30px minmax(0,1fr) 46px minmax(0,8.5em);align-items:center;gap:10px;padding:6px 0}
+.race .pl{font:800 18px/1 var(--disp);color:var(--mute)}
+.race .av{width:30px;height:30px;font-size:16px}
+.race .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.race li.me .nm{color:var(--tealink)}
+.race .cup{display:grid;place-items:center;height:40px}
+.race .cup svg{width:40px;height:40px;fill:currentColor;transform:scale(var(--f));transform-origin:50% 85%;animation:cupPop .5s cubic-bezier(.25,1.4,.4,1) both}
+.race li:nth-child(2) svg{animation-delay:.08s}.race li:nth-child(3) svg{animation-delay:.16s}.race li:nth-child(4) svg{animation-delay:.24s}
+@keyframes cupPop{from{opacity:0;transform:scale(calc(var(--f)*.6))}}
+.race .lab{font-size:13px;font-weight:600;color:var(--mute)}
+.race .t0 .cup{color:#d39b1c}.race .t0 .lab{color:#8a5f12}
+.race .t1 .cup{color:#e0b74a}
+.race .t2 .cup{color:#a3abb4}
+.race .t3 .cup{color:#b97c4e}
+.race .t4 .cup{color:#6b544e;opacity:.45}
+@media(max-width:380px){.race li{grid-template-columns:16px minmax(0,1fr) 40px minmax(0,7em);gap:8px}.race .av{display:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:480px){#ladder li{width:10px;height:19px}#ladder{gap:3px}.tools .tx{display:none}#bNew{width:44px;padding:0}#bNew .mob{display:block}header{gap:10px}}
 html{background:var(--bg);overscroll-behavior:none}
@@ -1367,6 +1387,20 @@ function winClose(){
  setTimeout(()=>{if(!winOpen){E.hidden=true;E.innerHTML=''}},260);
  $('#ov .pri')?.focus({preventScroll:true});
 }
+/* before the last round: how close the race is, as trophies, with the points kept hidden */
+const RACE=[[0,'Leading'],[5,'Neck and neck'],[12,'Close behind'],[25,'Within reach'],[1e9,'Long way back']];
+const CUPI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5H4.5v1.2A3.8 3.8 0 0 0 8 10M17 5h2.5v1.2A3.8 3.8 0 0 1 16 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6.5 2.5h11V8a5.5 5.5 0 0 1-11 0z"/><path d="M10.6 13.3h2.8l-.4 3.7h-2z"/><path d="M8 17h8l.8 4.5H7.2z"/></svg>';
+const raceTime=()=>S.phase==='round'&&LEN()>1&&S.r===LEN()-2&&!S.tut;
+function race(){
+ if(S.race)return S.race;
+ const sc=S.players.map(p=>p.score),mn=Math.min(...sc),r=ranks();
+ return sc.map((s,i)=>{const g=s-mn;return{r:r[i],t:RACE.findIndex(x=>g<=x[0]),f:+Math.max(.35,1-g/40).toFixed(2)}});
+}
+function raceHTML(){
+ const R=race(),c=ROUNDS[LEN()-1],ord=R.map((x,i)=>i).sort((a,b)=>R[a].r-R[b].r||a-b);
+ return `<section class="race" aria-labelledby="raceT"><h3 id="raceT">Going into the ${c}-${c}</h3><p>How close the race is. Points stay hidden until the end.</p><ol>${ord.map(i=>{const p=S.players[i],x=R[i];
+  return `<li class="t${x.t}${i===0?' me':''}"><span class="pl">${x.r}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><span class="nm">${p.name}</span><span class="cup" style="--f:${x.f}">${CUPI}</span><span class="lab">${RACE[x.t][1]}</span></li>`}).join('')}</ol></section>`;
+}
 function storyOverHTML(){
  const i=STORY.findIndex(c=>c.id===S.story),ch=STORY[i],me=S.players[0],pl=ranks()[0],ok=pl<=ch.goal,last=i===STORY.length-1,cols=S.players.map(p=>p.col);
  const title=ok?(last?'Champion of the Double Six':'Chapter won'):'Not this time';
@@ -1392,7 +1426,7 @@ function ovHTML(){
 ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>`:''}
 <div class="row"><button class="btn pri" data-a="new">Deal me in</button>${mpOK()?'<button class="btn" data-a="mpOpen">Play with friends</button>':''}<button class="btn" data-a="rules">How to play</button>${deferred?'<button class="btn" data-a="install">Install app</button>':''}</div>${isIOS&&!standalone?'<p class="sub inst">Play it like an app: tap Share, then Add to Home Screen.</p>':''}`;
  if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of ${LEN()} · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
-${fcBanner()}<p>Pips left in your hand go on your score, plus any penalties.${S.mp?" Everyone else's scores stay private.":''}</p>${resultRows()}
+${fcBanner()}<p>Pips left in your hand go on your score, plus any penalties.${S.mp?" Everyone else's scores stay private.":''}</p>${resultRows()}${raceTime()?raceHTML():''}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal round ${S.r+2}.</p>`:`<div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}`}
  if(S.phase==='over'&&S.tut)return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${S.players.map(p=>p.col)[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>
 <h2 id="ovT">You're ready</h2>
@@ -1995,7 +2029,8 @@ function viewFor(seat){
   return{...P,name:me?'You':(P.nick||P.name),human:me,remote:false,hand:me?P.hand:P.hand.map(()=>[0,0]),
    timed:!!(P.human||P.remote),...(me||S.phase==='over'?{}:{score:null,hist:[],last:null,raw:null,prev:null,x2:false,rs:null,all:null})}});
  const win=end?{rw:roundWinners().map(rot),...(S.phase==='over'?{ow:gameWinners().map(rot),place:ranks()[seat]}:{})}:{};
- return{...S,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick,stamp:stampOf(),...win};
+ const rc=raceTime()?race():null;
+ return{...S,race:rc?[0,1,2,3].map(j=>rc[(j+seat)%4]):undefined,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick,stamp:stampOf(),...win};
 }
 /* what a player's own view leaves out, kept in case the host disappears and they carry the game on:
    everyone's tiles, who is connected, and (online) the seat keys */
