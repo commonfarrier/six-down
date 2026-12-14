@@ -1045,9 +1045,12 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Lowest score wins.</b> The pips left in your hand are added to your score. After the 0-0 round, the lowest total takes the game.</li>
 </ol><div class="row"><button class="btn pri" data-a="closeRules">${VIEW.game?'Back to the table':'Got it'}</button></div>`}
 function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd ${store.badges[b.id]?'got':''} ${S.earned.includes(b.id)&&store.badges[b.id]>Date.now()-6e5?'new':''}">${vTile(b.n,b.n)}<div><b>${b.name}</b>${b.d}</div></div>`).join('')}</div>`}
-function resultRows(showTiles){
- const r=ranks(),ord_=S.mp?[0]:S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
- return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${S.mp?'':r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.x2&&showTiles?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
+/* results after a round or a game: everyone's place, but points only on your own row, and no leftover tiles */
+function resultRows(){
+ const r=ranks(),ws=S.phase==='round'?roundWinners():[],ord_=S.mp?[0]:S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
+ return `<div class="res">${ord_.map(i=>{const p=S.players[i],me=i===0;
+  const add=me?`+${p.last}${p.x2&&S.phase==='round'?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}`:ws.includes(i)?'Won the round':'';
+  return `<div class="rr ${me?'me':''}"><span class="pl">${S.mp?'':r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div></div><span class="add">${add}</span><b class="tot">${me?p.score:''}</b></div>`}).join('')}</div>`}
 function storyOverHTML(){
  const i=STORY.findIndex(c=>c.id===S.story),ch=STORY[i],me=S.players[0],pl=ranks()[0],ok=pl<=ch.goal,last=i===STORY.length-1,cols=S.players.map(p=>p.col);
  const title=ok?(last?'Champion of the Double Six':'Chapter won'):'Not this time';
@@ -1057,7 +1060,7 @@ function storyOverHTML(){
 <p>You finished ${ord(pl)} with ${me.score} points. ${ch.goal===1?'You needed to win.':'You needed the top two.'}</p>
 <p class="tale">${ch[ok?'win':'lose']}</p>
 ${S.circ?`<p class="climb">${S.circ.b<S.circ.a?`Circuit standings: up from ${ord(S.circ.a)} to <b>${ord(S.circ.b)}</b>.`:`Circuit standings: ${ord(S.circ.b)}.`}</p>`:''}
-${S.newAch?.length?`<ul class="newach" aria-label="Achievements earned">${S.newAch.map(id=>{const a=ACH.find(x=>x.id===id);return `<li>${vTile(a.n,a.n,'dbl')}Achievement: ${a.name}</li>`}).join('')}</ul>`:''}${resultRows(false)}
+${S.newAch?.length?`<ul class="newach" aria-label="Achievements earned">${S.newAch.map(id=>{const a=ACH.find(x=>x.id===id);return `<li>${vTile(a.n,a.n,'dbl')}Achievement: ${a.name}</li>`}).join('')}</ul>`:''}${resultRows()}
 <div class="row">${next}<button class="btn" data-a="home">Home</button></div>`;
 }
 function fcBanner(){if(!S.fc)return'';const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
@@ -1071,18 +1074,18 @@ function ovHTML(){
 <p class="sub">You against Nana, Sipho and Dex.</p>
 ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>`:''}
 <div class="row"><button class="btn pri" data-a="new">Deal me in</button>${mpOK()?'<button class="btn" data-a="mpOpen">Play with friends</button>':''}<button class="btn" data-a="rules">How to play</button>${deferred?'<button class="btn" data-a="install">Install app</button>':''}</div>${isIOS&&!standalone?'<p class="sub inst">Play it like an app: tap Share, then Add to Home Screen.</p>':''}`;
- if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of 7 · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
-${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}${S.mp?'Pips left in your hand go on your score, plus any penalties. Scores are private: everyone sees only their own.':'Pips left in each hand go on the scoreboard, plus any penalties.'}</p>${resultRows(true)}
+ if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of ${LEN()} · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
+${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}Pips left in your hand go on your score, plus any penalties.${S.mp?" Everyone else's scores stay private.":''}</p>${resultRows()}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal round ${S.r+2}.</p>`:`<div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}`}
  if(S.phase==='over'&&S.story!=null)return storyOverHTML();
- if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=gameWinners(),won=ws.includes(0),nm=ws.map(i=>i===0?'You':S.players[i].name),top=S.players[ws[0]].score;
+ if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=gameWinners(),won=ws.includes(0),nm=ws.map(i=>i===0?'You':S.players[i].name);
  const title=ws.length===1?(ws[0]===0?'You are the overall winner':`${nm[0]} is the overall winner`):`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} share the win`;
  const cols=S.players.map(p=>p.col);
  return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${cols[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>
 <p class="sub">Final standings after the 0-0</p>
 <div class="champ">${ws.map(i=>`<div class="cw"><svg class="crown" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 22 1 6l11 8L20 1l8 13 11-8-2 16z"/><rect x="3" y="21.5" width="34" height="4" rx="1.5"/><circle cx="1" cy="6" r="2.2"/><circle cx="20" cy="1.6" r="2.2"/><circle cx="39" cy="6" r="2.2"/></svg><span class="av" style="--c:${S.players[i].col}" aria-hidden="true">${S.players[i].name[0]}</span></div>`).join('')}</div>
 <h2 id="ovT" class="ct2">${title}</h2>${fcBanner()}
-<p class="wsc">${S.mp?`${won?'You won with':'Your total:'} <b>${me.score}</b> points across seven rounds. Everyone else's scores stay private.`:`Lowest total at the table: <b>${top}</b> points across seven rounds.${won?'':` You finished ${ord(r[0])} with ${me.score}.`}`}</p>${resultRows(false)}
+<p class="wsc">${S.mp?`${won?'You won with':'Your total:'} <b>${me.score}</b> points across seven rounds. Everyone else's scores stay private.`:`${won?'You won with':`You finished ${ord(r[0])} with`} <b>${me.score}</b> points across seven rounds.`}</p>${resultRows()}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to start another game.</p><div class="row"><button class="btn" data-a="home">Home</button><button class="btn" data-a="mpLeave">Leave table</button></div>`:`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>
 ${badgeGrid()}
 <div class="row"><button class="btn pri" data-a="new">Play again</button><button class="btn" data-a="home">Home</button>${NET.mode==='host'?'<button class="btn ghost" data-a="mpLeave">Close table</button>':''}</div>`}`}
