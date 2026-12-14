@@ -76,7 +76,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #rail i.op circle{fill:var(--pip)}
 #rail i.pop{animation:pop .5s ease-out}
 #board{width:100%;height:100%;display:block;touch-action:manipulation}
-#status{margin:0;padding:0 16px 14px;min-height:38px;font-size:15px;text-align:center;color:#f7eee9}
+#status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #status b{color:#7fe6dc;font-weight:600}
 #status b.pn{color:#ff9d8a}
 
@@ -90,8 +90,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 .slot:hover,.slot:focus-visible{fill:#1ab3a566;outline:none}
 .slot{transform-box:fill-box;transform-origin:center;transition:fill .15s,stroke-width .15s,transform .18s cubic-bezier(.2,.8,.25,1)}
 .slot.over{fill:#1ab3a580;stroke:#9ff0e8;stroke-width:.09;stroke-dasharray:none;transform:scale(1.08);animation:none}
-.endring{fill:none;stroke:#f6eedf;stroke-opacity:.55;stroke-width:.05;transform-box:fill-box;transform-origin:center;animation:ringIn .5s cubic-bezier(.2,.8,.25,1) both;pointer-events:none}
-@keyframes ringIn{from{stroke-opacity:0;transform:scale(1.12)}}
+.lastring{fill:#7cc4ff1f;stroke:#7cc4ff;stroke-width:.075;transform-box:fill-box;transform-origin:center;pointer-events:none}
+.lastring.in{animation:lastIn .45s cubic-bezier(.2,.8,.25,1) .12s both}
+@keyframes lastIn{from{opacity:0;transform:scale(1.18)}}
+.endring{fill:none;stroke:#f6eedf;stroke-opacity:.55;stroke-width:.05;pointer-events:none}
 #drag{position:fixed;left:0;top:0;z-index:8;pointer-events:none;will-change:transform;filter:drop-shadow(0 14px 16px #00000066)}
 #drag svg{width:100%;height:100%;display:block;overflow:visible}
 #drag.back{transition:transform .22s cubic-bezier(.3,.7,.3,1)}
@@ -158,6 +160,9 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 @keyframes hintGlow{50%{opacity:.55}}
 #hand button.sel{transform:translateY(-12px)}
 #hand button.sel .fc{stroke:var(--teal);stroke-width:.07}
+.tile.dbl .fc{fill:url(#gd);stroke:#9a6f2c;stroke-width:.05}
+.tile.dbl .dv{stroke:#6b4a1a80}
+.tile.dbl .pin{fill:#8a5f22}
 #hand button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 #hand button.shk{animation:shake .3s}
 #hand p{margin:auto 0;color:#f3e9e3aa;font-size:15px}
@@ -214,6 +219,8 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 
 #toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{width:max-content;max-width:min(92vw,440px);line-height:1.35}
+#toast b.pn{color:#ff8a75;white-space:nowrap}
 #toast svg{width:12px;height:24px;flex:none}
 
 #sp{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:24px;background:radial-gradient(110% 80% at 50% 40%,#8e2c33,#2a080b);color:#f7eee9;cursor:pointer;overflow:hidden;animation:fadeIn .35s both}
@@ -268,6 +275,7 @@ body{max-width:520px;margin-inline:auto;overscroll-behavior:none;touch-action:ma
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="iv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf1"/><stop offset="1" stop-color="#e7dcc6"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4d2"/><stop offset=".55" stop-color="#f1d690"/><stop offset="1" stop-color="#d9b25c"/></linearGradient>
 </defs></svg>
 
 <header>
@@ -452,10 +460,11 @@ function deal(){
  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
  S.players.forEach((p,i)=>{p.hand=d.slice(i*7,i*7+7).sort((x,y)=>x[0]-y[0]||x[1]-y[1])});
  S.C=ROUNDS[S.r];S.arms=[[],[],[],[]];S.opened=Array(7).fill(false);S.opened[S.C]=true;
- S.passes=0;S.sel=null;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>p.pen=0);
+ S.passes=0;S.sel=null;S.last=null;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>p.pen=0);
  const h=S.players.findIndex(p=>p.hand.some(t=>t[0]===S.C&&t[1]===S.C));
  const P=S.players[h];P.hand.splice(P.hand.findIndex(t=>t[0]===S.C&&t[1]===S.C),1);
  S.opener=h;S.turn=(h+1)%4;S.phase='intro';
+ S.last={c:1};
  log(`${who(h)} set down the ${S.C}-${S.C}.`);
  render();showSplash();
 }
@@ -484,7 +493,7 @@ function play(p,ti,k){
  const P=S.players[p],t=P.hand[ti],e=endVal(k),b=t[0]===e?t[1]:t[0];
  const startCircle=!closed();
  S.arms[k].push({a:e,b});P.hand.splice(ti,1);S.passes=0;S.sel=null;S.hint=false;
- S.fresh={k,i:S.arms[k].length-1};
+ S.fresh={k,i:S.arms[k].length-1};S.last={...S.fresh};
  let msg=`${who(p)} played ${tstr(t)} on the ${ARMS[k].k}.`;
  if(e===b&&!S.opened[e]){
   S.opened[e]=true;
@@ -509,6 +518,7 @@ function penalize(msg){
  const P=S.players[0],n=legal(0).length;
  P.score+=PEN;P.pen+=PEN;S.myPen++;S.sel=null;S.hint=n>0;
  log(msg+(n?` The glowing tile${n>1&&new Set(legal(0).map(m=>m.t)).size>1?'s fit':' fits'}.`:''));
+ tq.unshift(`<span>${S.msg}</span>`);toastNext();
  tone(140,.35,'sawtooth',.07);tone(98,.45,'square',.05,.12);
  if(navigator.vibrate)try{navigator.vibrate([40,60,40])}catch(e){}
  const T=$('#table'),N=$('#pen');for(const el of [T,N]){el.classList.remove('hit','go');void el.offsetWidth}T.classList.add('hit');N.classList.add('go');
@@ -554,7 +564,7 @@ function unlock(id){
 }
 function toastNext(){
  if(tOn||!tq.length)return;tOn=true;const el=$('#toast');el.innerHTML=tq.shift();el.classList.add('on');
- setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{tOn=false;toastNext()},300)},2600);
+ setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{tOn=false;toastNext()},300)},Math.min(5200,Math.max(2600,el.textContent.length*42)));
 }
 
 /* board */
@@ -595,7 +605,9 @@ function drawBoard(){
  const targets=sel?[0,1,2,3]:[];
  const placed=S.arms.reduce((n,a)=>n+a.length,0),full=placed>=8;
  items.forEach(t=>{const f=S.fresh&&t.k===S.fresh.k&&t.i===S.fresh.i;svg+=tileG(t,f?'new':'');
-  if(full&&t.k!=null&&t.i===S.arms[t.k].length-1)svg+=`<rect class="endring" x="${t.x-t.w/2-.09}" y="${t.y-t.h/2-.09}" width="${t.w+.18}" height="${t.h+.18}" rx=".17"/>`});
+  const last=S.last&&(S.last.c?t.id==='c':t.k===S.last.k&&t.i===S.last.i);
+  if(last)svg+=`<rect class="lastring${f?' in':''}" x="${t.x-t.w/2-.1}" y="${t.y-t.h/2-.1}" width="${t.w+.2}" height="${t.h+.2}" rx=".18"/>`;
+  else if(full&&t.k!=null&&t.i===S.arms[t.k].length-1)svg+=`<rect class="endring" x="${t.x-t.w/2-.09}" y="${t.y-t.h/2-.09}" width="${t.w+.18}" height="${t.h+.18}" rx=".17"/>`});
  targets.forEach(k=>{const r=slotRect(slots[k],sel[0]===sel[1]);svg+=`<rect class="slot" data-k="${k}" tabindex="0" role="button" aria-label="Play ${tstr(sel)} on the ${ARMS[k].k} end" x="${r.x-r.w/2}" y="${r.y-r.h/2}" width="${r.w}" height="${r.h}" rx=".11"/>`});
  const pad=.8;let w=maxX-minX+pad*2,h=maxY-minY+pad*2,cx=(minX+maxX)/2,cy=(minY+maxY)/2;
  w=Math.max(w,11);h=Math.max(h,9);
@@ -608,7 +620,7 @@ function drawHand(){
  const me=S.players[0],mine=S.phase==='play'&&S.turn===0,moves=mine&&S.hint?legal(0):[];
  const H=$('#hand');
  if(!me.hand.length){H.innerHTML=`<p>${S.phase==='start'?'Your seven tiles land here.':'Hand empty.'}</p>`}
- else H.innerHTML=me.hand.map((t,i)=>`<button data-i="${i}" class="${S.sel===i?'sel':''} ${mine&&S.hint&&moves.some(m=>m.t===i)?'hint':''}" aria-label="${tstr(t)}${mine&&S.hint&&moves.some(m=>m.t===i)?', fits':''}"${S.sel===i?' aria-pressed="true"':''}${mine?'':' tabindex="-1"'}>${vTile(t[0],t[1])}</button>`).join('');
+ else H.innerHTML=me.hand.map((t,i)=>`<button data-i="${i}" class="${S.sel===i?'sel':''} ${mine&&S.hint&&moves.some(m=>m.t===i)?'hint':''}" aria-label="${tstr(t)}${t[0]===t[1]?', double':''}${mine&&S.hint&&moves.some(m=>m.t===i)?', fits':''}"${S.sel===i?' aria-pressed="true"':''}${mine?'':' tabindex="-1"'}>${vTile(t[0],t[1],t[0]===t[1]?'dbl':'')}</button>`).join('');
  $('#myBulb').classList.toggle('lit',mine);
  const A=$('#act');let a='';
  if(mine){
@@ -726,7 +738,7 @@ function dragMove(x,y){
 function dragStart(){
  const b=D.btn,r=b.getBoundingClientRect();
  S.sel=D.i;drawBoard();D.slots=dragTargets();
- const g=document.createElement('div');g.id='drag';g.innerHTML=vTile(...S.players[0].hand[D.i]);
+ const g=document.createElement('div');g.id='drag';{const t=S.players[0].hand[D.i];g.innerHTML=vTile(t[0],t[1],t[0]===t[1]?'dbl':'')}
  Object.assign(g.style,{width:r.width+'px',height:r.height+'px'});document.body.appendChild(g);
  Object.assign(D,{g,w:r.width,h:r.height,r0:r,lx:D.x0,on:true});
  [...$('#hand').querySelectorAll('button')].forEach(x=>x.classList.toggle('sel',x===b));b.classList.add('lift');
