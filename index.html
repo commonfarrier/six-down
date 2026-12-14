@@ -333,7 +333,7 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 #scr h2{font:800 clamp(38px,10vw,48px)/1.02 var(--disp);margin:0 0 10px}
 .sh{font:800 46px/1 var(--disp);letter-spacing:-.005em;margin:14px 0 8px}
 .lede{color:var(--mute)}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
 #tabs button{appearance:none;background:none;border:0;margin:0;cursor:pointer;display:grid;justify-items:center;gap:2px;padding:8px 0 6px;font:600 12px/1.2 var(--body);color:var(--mute);position:relative;border-radius:10px;transition:color .15s}
 #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.16,1,.3,1)}
 #tabs button[aria-current=page]{color:var(--ink)}
@@ -342,10 +342,10 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 #tabs button:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
 #tabs button.on::after{content:"";position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 2px var(--card)}
 .home{display:flex;flex-direction:column;gap:14px;min-height:100%}
-.me{appearance:none;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:6px 12px 6px 6px;margin:2px 0 0 -6px;border-radius:12px;align-self:flex-start;transition:background .15s}
-.me:hover{background:var(--card2)}
+.chip{appearance:none;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:6px 12px 6px 6px;margin:2px 0 0 -6px;border-radius:12px;align-self:flex-start;transition:background .15s}
+.chip:hover{background:var(--card2)}
 .mt{display:block;width:20px;height:40px;flex:none}.mt svg{width:100%;height:100%;display:block}
-.me b{display:block;font-size:17px;line-height:1.25}.me small{display:block;color:var(--mute);font-size:13px}
+.chip b{display:block;font-size:17px;line-height:1.25}.chip small{display:block;color:var(--mute);font-size:13px}
 .hero{position:relative;flex:1 1 auto;min-height:250px;max-height:400px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 95% at 30% 25%,var(--felt1),var(--felt2));box-shadow:inset 0 0 0 1px #ffffff14,inset 0 10px 60px #00000055;color:var(--ivory);display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;padding:22px 22px 0}
 .stair{position:absolute;inset:0;pointer-events:none}
 .stair span{position:absolute;width:11.5%;aspect-ratio:1/2;left:calc(3.5% + var(--i)*13.4%);top:calc(164px + var(--i)*(100% - 200px)/6);transform:rotate(calc(-14deg + var(--i)*5deg));filter:drop-shadow(0 8px 10px #00000059)}
@@ -398,6 +398,36 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 .ver{color:var(--mute);font-size:13px!important;margin-top:20px!important;text-align:center;max-width:none!important}
 ::selection{background:#1ab3a54d}
 #scr::-webkit-scrollbar{width:0}
+/* story mode */
+.story .lede{margin-bottom:16px!important}
+.feat{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 95% at 30% 20%,var(--felt1),var(--felt2));box-shadow:inset 0 0 0 1px #ffffff14,inset 0 10px 60px #00000055;color:var(--ivory);padding:22px 20px 20px}
+.feat .mk{position:absolute;right:20px;top:20px;width:34px;height:68px;transform:rotate(9deg);filter:drop-shadow(0 8px 10px #00000066)}
+.feat .mk svg,.chap .mk svg{width:100%;height:100%;display:block}
+#scr .feat h2{font:800 40px/1 var(--disp);margin:0 0 6px;padding-right:58px;color:var(--ivory)}
+#scr .feat .at{font-size:14px;color:#f6eedfb3;margin:0 0 14px;padding-right:58px}
+#scr .feat .tx{color:#f6eedfe6;font-size:16px;line-height:1.55;margin:0 0 16px}
+.opp{list-style:none;padding:0;margin:0 0 14px;display:flex;gap:8px 18px;flex-wrap:wrap}
+.opp li{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.opp .av{width:30px;height:30px;font-size:15px;box-shadow:0 0 0 2px #00000026}
+#scr .feat .meta{font-size:14px;color:#f6eedfb3;margin:0 0 18px}
+.feat .btn{width:100%}
+.feat .two{display:grid;grid-template-columns:1fr auto;gap:10px}
+.feat .btn.ghost{color:var(--ivory);border-color:#f6eedf47;width:auto}
+.chap{list-style:none;padding:0;margin:18px 0 0}
+.chap li+li{border-top:1px solid var(--line)}
+.chap button{appearance:none;background:none;border:0;margin:0;font:inherit;color:inherit;width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:16px;align-items:center;min-height:70px;padding:8px 10px;text-align:left;cursor:pointer;border-radius:12px;transition:background .15s}
+.chap button:hover:not(:disabled),.chap button[aria-current=true]{background:var(--card2)}
+.chap button:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+.chap button:disabled{cursor:default;color:var(--mute)}
+.chap button:disabled .mk{opacity:.35}
+.chap .mk{width:24px;height:48px}
+.chap b{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.chap small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.chap .st{font-weight:600;font-size:14px;color:var(--tealink);text-align:right;line-height:1.25}
+.chap .st small{font-weight:500}
+.chap .lock{width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tale{font-style:italic;font-size:17px!important;line-height:1.55;color:var(--ink);margin:4px 0 16px!important}
+.btn.wide small{font-weight:500;color:var(--mute);margin-left:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -451,11 +481,41 @@ const WORD=['zero','one','two','three','four','five','six'];
 const ROUNDS=[6,5,4,3,2,1,0];
 const ARMS=[{k:'right',dx:1,dy:0},{k:'left',dx:-1,dy:0},{k:'top',dx:0,dy:-1},{k:'bottom',dx:0,dy:1}];
 const CAST=[{name:'You',human:1,col:'#35c46a'},{name:'Nana',col:'#f2c12e'},{name:'Sipho',col:'#4d8dff'},{name:'Dex',col:'#f0473b'}];
+/* story mode: six tables from Gogo's kitchen to the Double Six Invitational.
+   len = rounds played (from 6-6 down), goal = the place you need, skill = how sharp the opponents are */
+const STORY=[
+ {id:'gogo',title:"Sunday at Gogo's",venue:"Gogo's kitchen",opp:['Gogo','Vusi','Lerato'],len:3,goal:2,skill:.15,
+  intro:"Gogo has run the Sunday table for forty years. Nobody leaves before the tea is finished, and nobody plays anywhere else until she says they're ready. Today she's watching you.",
+  win:"Gogo taps the table twice. “The Corner Tavern runs a league on Fridays,” she says. “Tell Mama Joy I sent you.”",
+  lose:"Gogo pours another cup. “Again,” she says. “Slower this time.”"},
+ {id:'tavern',title:'Friday league',venue:'The Corner Tavern',opp:['Mama Joy','Tumi','Kagiso'],len:3,goal:2,skill:.35,
+  intro:"Mama Joy keeps a chalkboard behind the bar with every league score since 2009. The tables are loud, the regulars are quick, and nobody likes losing to a new face.",
+  win:"Your name goes up on the chalkboard. Kagiso leans over: someone is beating everyone on the barbershop bench. Sharp shoes, never smiles. Everyone calls them Dex.",
+  lose:"Mama Joy wipes your name off the board. “Same time next Friday,” she says."},
+ {id:'bench',title:'The barbershop bench',venue:'Sharp Cuts',opp:['Bra Mike','Dex','Zanele'],len:5,goal:1,skill:.5,
+  intro:"Bra Mike runs a ladder on the bench outside his shop. Beat the table and you move up. Dex sits at the top, and Dex has already heard your name.",
+  win:"Dex shakes your hand without smiling. “Township Cup,” Dex says. “If you make it that far.”",
+  lose:"Dex doesn't look up. Bra Mike shrugs. “The bench is here every day.”"},
+ {id:'cup',title:'The Township Cup',venue:'The community hall',opp:['Sibusiso','Neo','Naledi'],len:5,goal:1,skill:.65,
+  intro:"Sixty players, sixteen tables and one trophy shaped like a domino. Coach Sibusiso has won it twice, and the Mokoena twins never lose on the same day. Win your table and you're through to the city.",
+  win:"The trophy is heavier than it looks. Someone in a suit leaves a card on your chair: City Domino Club, Saturday, ten o'clock.",
+  lose:"The hall empties slowly. Neo helps you stack the chairs. “Next year,” Naledi says."},
+ {id:'city',title:'The city club',venue:'City Domino Club',opp:['Ms Pillay','Andre','Dex'],len:7,goal:1,skill:.82,
+  intro:"Wood panelling, felt tables and a waiting list ten years long. Whoever wins today gets the last invitation to the Double Six. Dex is already seated, shuffling.",
+  win:"The envelope has a gold edge. Inside is one line: The Double Six Invitational. Bring your best.",
+  lose:"Ms Pillay walks you to the door. “The club will still be here,” she says. Dex hasn't left the table."},
+ {id:'final',title:'The Double Six',venue:'The Invitational',opp:['Ma Nomsa','Dex','Gogo'],len:7,goal:1,skill:1,
+  intro:"One table, four players and the whole circuit watching. Ma Nomsa has won the Invitational eight times. Dex wants it more than anyone in the room. The last seat goes to someone who hasn't played it since 1979: Gogo.",
+  win:"The room is on its feet. Gogo is the first to shake your hand. “Forty years,” she says. “Same table on Sunday?”",
+  lose:"Ma Nomsa nods to you on the way out. “Next winter,” she says. Gogo is already saving you a seat."}];
+const RW=['','one','two','three','four','five','six','seven'];
+const goalTxt=c=>c.goal===1?'Win the match':'Finish in the top two';
 const BADGES=[
  {id:'clean',n:0,name:'Clean hands',d:'Play your last tile to end a round.'},
  {id:'keys',n:2,name:'Key holder',d:'Open two numbers in one round.'},
  {id:'light',n:3,name:'Light load',d:'End a round holding 3 pips or fewer without going out.'},
  {id:'six',n:6,name:'All the way down',d:'Play all seven rounds, 6-6 to 0-0.'},
+ {id:'champ',n:5,name:'Champion',d:'Win the Double Six Invitational in Story.'},
  {id:'boss',n:1,name:'Lowest at the table',d:'Win a game.'},
  {id:'back',n:5,name:'Comeback',d:'Win after sitting last at halfway.'},
  {id:'sharp',n:4,name:'Sharp eye',d:'Finish a game without a single penalty.'},
@@ -470,9 +530,10 @@ const save=()=>{try{localStorage.setItem('sixdown.v1',JSON.stringify(store))}cat
 const buzz=p=>{if(store.vib!==false&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 function applyTheme(){const t=store.theme,d=document.documentElement;if(t==='light'||t==='dark')d.dataset.theme=t;else delete d.dataset.theme}
 applyTheme();
-function recordGame(score,place,mp){
+const SP=()=>store.story||(store.story={at:0,won:{},best:{}});
+function recordGame(score,place,mp,st){
  store.games++;if(place===1)store.wins++;if(store.best==null||score<store.best)store.best=score;
- store.log=[{t:Date.now(),s:score,p:place,mp:!!mp},...(store.log||[])].slice(0,20);save();
+ store.log=[{t:Date.now(),s:score,p:place,mp:!!mp,...(st?{st}:{})},...(store.log||[])].slice(0,20);save();
 }
 
 /* sound */
@@ -597,11 +658,13 @@ const pipsOf=h=>h.reduce((s,t)=>s+t[0]+t[1],0);
 function log(m){S.log.unshift(m);S.log.length=Math.min(S.log.length,40);S.msg=m}
 function later(fn,ms){const g=gen;setTimeout(()=>{if(g===gen)fn()},ms)}
 
-function newGame(cfg){
+const LEN=()=>S.len||7;
+function newGame(cfg,ch){
  gen++;botFor=null;VIEW.game=true;
  const players=blankPlayers();
  if(cfg)cfg.forEach((c,i)=>{const P=players[i];P.nick=c.name;if(i){P.name=c.name;P.remote=!!c.remote;P.away=!!c.away;P.joined=!!c.joined}});
- S={...demo(),phase:'intro',arms:[[],[],[],[]],players,msg:'',log:[],myPen:0,mp:!!cfg};
+ if(ch)ch.opp.forEach((o,k)=>{players[k+1].name=o;players[k+1].nick=o});
+ S={...demo(),phase:'intro',arms:[[],[],[],[]],players,msg:'',log:[],myPen:0,mp:!!cfg,story:ch?ch.id:null,len:ch?ch.len:7,skill:ch?ch.skill:1};
  deal();
 }
 function deal(){
@@ -633,14 +696,16 @@ function step(){
 function bot(){
  if(S.phase!=='play'||S.players[S.turn].human||S.players[S.turn].remote)return;
  if(S.rules&&!S.mp)return later(bot,400);
- const p=S.turn,m=legal(p);
+ const p=S.turn,m=legal(p),sk=S.skill??1;
  if(!m.length)return pass(p);
+ // weaker opponents sometimes just play whatever fits
+ if(sk<1&&Math.random()<(1-sk)*.45){const x=m[Math.floor(Math.random()*m.length)];return play(p,x.t,x.k)}
  const hand=S.players[p].hand;let best=m[0],bs=-1e9;
  for(const x of m){
   const t=hand[x.t];let s=t[0]+t[1];
   if(t[0]===t[1]){if(!S.opened[t[0]])s+=hand.filter(u=>u!==t&&(u[0]===t[0]||u[1]===t[0])).length*4-1}
   else{const e=endVal(x.k),o=t[0]===e?t[1]:t[0];if(hand.some(u=>u!==t&&u[0]===o&&u[1]===o))s+=3;if(S.opened[o])s+=1}
-  s+=Math.random()*2.5;if(s>bs){bs=s;best=x}
+  s+=Math.random()*(2.5+(1-sk)*10);if(s>bs){bs=s;best=x}
  }
  play(p,best.t,best.k);
 }
@@ -714,13 +779,19 @@ function endRound(){
  S.players.forEach((p,i)=>{const raw=pipsOf(p.hand),x2=!!S.fc&&i!==S.fc.p&&raw>0,n=x2?raw*2:raw;p.raw=raw;p.x2=x2;p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n)});
  if(S.winner===0)unlock('clean');
  else if(me.last<=3)unlock('light');
- if(S.r===3){const mx=Math.max(...S.players.map(p=>p.score));S.lastAtHalf=me.score===mx&&S.players.filter(p=>p.score===mx).length===1}
- sEnd();fx({k:S.r===6?'over':'end'});
- if(S.r===6){
+ if(LEN()===7&&S.r===3){const mx=Math.max(...S.players.map(p=>p.score));S.lastAtHalf=me.score===mx&&S.players.filter(p=>p.score===mx).length===1}
+ sEnd();fx({k:S.r===LEN()-1?'over':'end'});
+ if(S.r===LEN()-1){
   S.phase='over';if(!S.myPen)unlock('sharp');
   const mn=Math.min(...S.players.map(p=>p.score)),won=me.score===mn;
-  recordGame(me.score,ranks()[0],S.mp);
-  sWin();unlock('six');if(won){unlock('boss');if(S.lastAtHalf)unlock('back')}
+  const ci=STORY.findIndex(c=>c.id===S.story);
+  recordGame(me.score,ranks()[0],S.mp,ci>=0?STORY[ci].title:null);
+  if(ci>=0){
+   const ch=STORY[ci],sp=SP();
+   if(ranks()[0]<=ch.goal){sp.won[ch.id]=1;sp.best[ch.id]=Math.min(sp.best[ch.id]??1e9,me.score);sp.at=Math.max(sp.at,Math.min(ci+1,STORY.length-1));if(ci===STORY.length-1){sp.champ=1;unlock('champ')}}
+   save();
+  }
+  sWin();if(LEN()===7)unlock('six');if(won){unlock('boss');if(S.lastAtHalf)unlock('back')}
  }else S.phase='round';
  render();
 }
@@ -806,8 +877,8 @@ function drawHand(){
 
 /* chrome */
 function drawTop(){
- $('#ladder').innerHTML=ROUNDS.map((n,i)=>{const done=i<S.r||(i===S.r&&(S.phase==='round'||S.phase==='over'));return `<li class="${done?'done':''} ${i===S.r&&S.phase!=='start'?'now':''}" title="Round ${i+1}: ${n}-${n}">${vTile(n,n)}</li>`}).join('');
- $('#rlab').innerHTML=S.phase==='start'?'Seven rounds, <b>6-6 down to 0-0</b>':`Round <b>${S.r+1} of 7</b> · double ${WORD[S.C]}`;
+ $('#ladder').innerHTML=ROUNDS.slice(0,LEN()).map((n,i)=>{const done=i<S.r||(i===S.r&&(S.phase==='round'||S.phase==='over'));return `<li class="${done?'done':''} ${i===S.r&&S.phase!=='start'?'now':''}" title="Round ${i+1}: ${n}-${n}">${vTile(n,n)}</li>`}).join('');
+ $('#rlab').innerHTML=S.phase==='start'?'Seven rounds, <b>6-6 down to 0-0</b>':`Round <b>${S.r+1} of ${LEN()}</b> · double ${WORD[S.C]}`;
  const rank=ranks();
  $('#seats').innerHTML=S.players.map((p,i)=>{
   const on=S.phase==='play'&&S.turn===i;
@@ -829,7 +900,7 @@ let spOpen=false;
 function showSplash(){
  const o=S.opener,E=$('#sp');
  E.innerHTML=`<div class="big" aria-hidden="true">${S.C}</div><div class="in">
-<p class="e1">Round ${S.r+1} of 7</p>
+<p class="e1">Round ${S.r+1} of ${LEN()}</p>
 <div class="tl">${hTile(S.C,S.C)}</div>
 <h2 id="spT"><span>Double ${WORD[S.C]}</span></h2>
 <p class="e2">${o===0?'You hold':S.players[o].name+' holds'} the ${S.C}-${S.C} and ${o===0?'set':'sets'} it in the centre.${S.r?(S.mp?` You're on ${S.players[0].score}.`:` You're ${ord(ranks()[0])} on ${S.players[0].score}.`):''}</p>
@@ -866,6 +937,16 @@ function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd
 function resultRows(showTiles){
  const r=ranks(),ord_=S.mp?[0]:S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
  return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${S.mp?'':r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.x2&&showTiles?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
+function storyOverHTML(){
+ const i=STORY.findIndex(c=>c.id===S.story),ch=STORY[i],me=S.players[0],pl=ranks()[0],ok=pl<=ch.goal,last=i===STORY.length-1,cols=S.players.map(p=>p.col);
+ const title=ok?(last?'Champion of the Double Six':'Chapter won'):'Not this time';
+ const next=ok?(last?`<button class="btn pri" data-a="tab" data-t="story">Back to the story</button>`:`<button class="btn pri" data-a="chNext" data-i="${i+1}">Next: ${STORY[i+1].title}</button>`):`<button class="btn pri" data-a="chPlay" data-i="${i}">Try again</button>`;
+ return `${ok?`<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${cols[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>`:''}
+<p class="sub">Chapter ${i+1} of ${STORY.length} · ${ch.title}</p><h2 id="ovT">${title}</h2>
+<p>You finished ${ord(pl)} with ${me.score} points. ${ch.goal===1?'You needed to win.':'You needed the top two.'}</p>
+<p class="tale">${ch[ok?'win':'lose']}</p>${resultRows(false)}
+<div class="row">${next}<button class="btn" data-a="home">Home</button></div>`;
+}
 function fcBanner(){if(!S.fc)return'';const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
 function ovHTML(){
  if(S.rules)return rulesHTML();
@@ -880,6 +961,7 @@ ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>$
  if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of 7 · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
 ${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}${S.mp?'Pips left in your hand go on your score, plus any penalties. Scores are private: everyone sees only their own.':'Pips left in each hand go on the scoreboard, plus any penalties.'}</p>${resultRows(true)}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal round ${S.r+2}.</p>`:`<div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}`}
+ if(S.phase==='over'&&S.story!=null)return storyOverHTML();
  if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=gameWinners(),won=ws.includes(0),nm=ws.map(i=>i===0?'You':S.players[i].name),top=S.players[ws[0]].score;
  const title=ws.length===1?(ws[0]===0?'You are the overall winner':`${nm[0]} is the overall winner`):`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} share the win`;
  const cols=S.players.map(p=>p.col);
@@ -987,6 +1069,9 @@ function onAct(e){
  else if(a==='install'&&deferred){deferred.prompt();deferred.userChoice.finally(()=>{deferred=null;lastOv='';drawOv()})}
  else if(a==='closeRules'){S.rules=false;render()}
  else if(a==='tab')go(el.dataset.t);
+ else if(a==='chSel'){VIEW.ch=+el.dataset.i;render();$('#scr').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ else if(a==='chPlay'){const ch=STORY[+el.dataset.i];if(!ch||+el.dataset.i>SP().at)return;S.rules=false;VIEW.ch=+el.dataset.i;newGame(null,ch);musicStart()}
+ else if(a==='chNext'){VIEW.ch=+el.dataset.i;go('story')}
  else if(a==='home')go('home');
  else if(a==='resume'){VIEW.game=true;render();if(S.phase==='play')musicStart()}
  else if(a==='tile'){store.tile=+el.dataset.n;save();buzz(8);render()}
@@ -1030,9 +1115,12 @@ const cleanName=v=>String(v||'').replace(/[<>&"'`]/g,'').trim().slice(0,12);
 const myTile=()=>store.tile??6;
 const svgI=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const P_USERS='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 20a6.5 6.5 0 0 0-2.8-5.4"/>';
+const P_TROPHY='<path d="M8 21h8M12 16.5V21M7 4h10v5.5a5 5 0 0 1-10 0z"/><path d="M17 6h2.5a.5.5 0 0 1 .5.5V8a3.5 3.5 0 0 1-3.2 3.5M7 6H4.5a.5.5 0 0 0-.5.5V8a3.5 3.5 0 0 0 3.2 3.5"/>';
+const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const TABS=[
  ['home','Home','<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>'],
+ ['story','Story','<path d="M8 21h8M12 16.5V21M7 4h10v5.5a5 5 0 0 1-10 0z"/><path d="M17 6h2.5a.5.5 0 0 1 .5.5V8a3.5 3.5 0 0 1-3.2 3.5M7 6H4.5a.5.5 0 0 0-.5.5V8a3.5 3.5 0 0 0 3.2 3.5"/>'],
  ['tables','Tables',P_USERS],
  ['profile','Profile','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.3 18.5a6.4 6.4 0 0 1 11.4 0"/>'],
  ['settings','Settings','<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>']];
@@ -1052,13 +1140,13 @@ function homeHTML(){
  const g=store.games,mp=!!S.mp&&NET.mode!=='solo',live=liveGame()||(mp&&S.phase==='over'),t=myTile();
  const rec=g?`${store.wins} ${store.wins===1?'win':'wins'} in ${g} ${g===1?'game':'games'}${store.best!=null?` · best ${store.best}`:''}`:'Tap to set up your profile';
  const anim=VIEW.first?' anim':'';
- const main=live?`<button class="btn pri big" data-a="resume">${mp?'Back to the table':'Continue game'}<small>${S.phase==='over'?'Final standings':`Round ${S.r+1} of 7`}${mp?' · with friends':''}</small></button>${mp?'':'<button class="btn wide" data-a="new">New game</button>'}`
+ const main=live?`<button class="btn pri big" data-a="resume">${mp?'Back to the table':'Continue game'}<small>${S.phase==='over'?'Final standings':`Round ${S.r+1} of ${LEN()}`}${mp?' · with friends':S.story!=null?' · Story':''}</small></button>${mp?'':'<button class="btn wide" data-a="new">New game</button>'}`
   :`<button class="btn pri big" data-a="new">Play<small>You against Nana, Sipho and Dex</small></button>`;
  return `<div class="pg home">
-<button class="me" data-a="tab" data-t="profile"><span class="mt">${vTile(t,t,'dbl')}</span><span><b>${esc(store.name||'Player')}</b><small>${rec}</small></span></button>
+<button class="chip" data-a="tab" data-t="profile"><span class="mt">${vTile(t,t,'dbl')}</span><span><b>${esc(store.name||'Player')}</b><small>${rec}</small></span></button>
 <div class="hero${anim}"><div class="stair" aria-hidden="true">${ROUNDS.map((n,i)=>`<span style="--i:${i}">${vTile(n,n,'dbl')}</span>`).join('')}</div>
 <h1 class="logo">Six Down</h1><p>Dominoes for four, double six down to double zero.</p></div>
-<div class="cta">${main}${mp?'':`<button class="btn wide" data-a="tab" data-t="tables">${svgI(P_USERS)}Play with friends</button>`}</div>
+<div class="cta">${main}${mp?'':`<button class="btn wide" data-a="tab" data-t="story">${svgI(P_TROPHY)}Story<small>${SP().champ?'Champion':`Chapter ${SP().at+1} of ${STORY.length}`}</small></button><button class="btn wide" data-a="tab" data-t="tables">${svgI(P_USERS)}Play with friends</button>`}</div>
 <button class="lk" data-a="rules">How to play</button>
 </div>`;
 }
@@ -1071,6 +1159,25 @@ function tablesScreen(){
  if(!mpOK()&&NET.mode==='solo')return `<div class="pg"><h1 class="sh">Tables</h1><p class="lede">${location.protocol==='file:'?'Playing with friends needs the online version of the game, or node server.js on your Wi-Fi.':'Connecting to the game service…'}</p></div>`;
  return `<div class="pg">${lobbyHTML().replace(/ id="ovT"/g,'')}</div>`;
 }
+function storyHTML(){
+ const sp=SP(),sel=Math.min(VIEW.ch??sp.at,sp.at),ch=STORY[sel],won=!!sp.won[ch.id],n=sel+1;
+ const live=liveGame()&&S.story===ch.id,count=STORY.filter(c=>sp.won[c.id]).length;
+ const lede=sp.champ?"You won the Invitational. Every table is open, so play any of them again."
+  :count?`${count} of ${STORY.length} tables won. ${STORY.length-count===1?'One more':`${RW[STORY.length-count][0].toUpperCase()+RW[STORY.length-count].slice(1)} more`} between you and the Invitational.`
+  :"Six tables between Gogo's kitchen and the Double Six Invitational. Win each one to be invited to the next.";
+ const play=live?`<div class="two"><button class="btn pri big" data-a="resume">Continue<small>Round ${S.r+1} of ${LEN()}</small></button><button class="btn ghost" data-a="chPlay" data-i="${sel}">Start over</button></div>`
+  :`<button class="btn pri big" data-a="chPlay" data-i="${sel}">${won?'Play it again':'Sit down'}<small>${RW[ch.len][0].toUpperCase()+RW[ch.len].slice(1)} rounds · ${goalTxt(ch).toLowerCase()}</small></button>`;
+ return `<div class="pg story"><h1 class="sh">The Double Six</h1><p class="lede">${lede}</p>
+<section class="feat" aria-labelledby="chT"><span class="mk" aria-hidden="true">${vTile(n,n,won?'dbl':'')}</span>
+<h2 id="chT">${ch.title}</h2><p class="at">Chapter ${n} · ${ch.venue}</p>
+<p class="tx">${ch.intro}</p>
+<ul class="opp" aria-label="Opponents">${ch.opp.map((o,k)=>`<li><span class="av" style="--c:${CAST[k+1].col}" aria-hidden="true">${o[0]}</span>${o}</li>`).join('')}</ul>
+<p class="meta">Rounds 6-6 to ${ROUNDS[ch.len-1]}-${ROUNDS[ch.len-1]}${won?` · your best is ${sp.best[ch.id]}`:''}</p>
+${play}</section>
+<ol class="chap">${STORY.map((c,i)=>{const w=!!sp.won[c.id],lock=i>sp.at;
+ return `<li><button data-a="chSel" data-i="${i}" ${lock?'disabled':''} aria-current="${i===sel}"><span class="mk" aria-hidden="true">${vTile(i+1,i+1,w?'dbl':'')}</span><span><b>${c.title}</b><small>${lock?'Locked':`${c.venue} · ${goalTxt(c).toLowerCase()}`}</small></span><span class="st">${w?`Won<small>best ${sp.best[c.id]}</small>`:lock?LOCK:'Up next'}</span></button></li>`}).join('')}</ol>
+</div>`;
+}
 function profileHTML(){
  const t=myTile(),g=store.games,log=store.log||[],got=BADGES.filter(b=>store.badges[b.id]).length;
  return `<div class="pg"><h1 class="sh">Profile</h1>
@@ -1080,7 +1187,7 @@ function profileHTML(){
 <h3 class="lh">Record</h3>
 <div class="stats"><div><b>${g}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${g?Math.round(store.wins/g*100)+'%':'–'}</b>Win rate</div><div><b>${store.best??'–'}</b>Best score</div></div>
 <h3 class="lh">Recent games</h3>
-${log.length?`<ol class="glist">${log.slice(0,8).map(x=>`<li class="${x.p===1?'w':''}"><span class="pl">${x.p}</span><span><b>${x.p===1?'Won':`${ord(x.p)} place`}</b><small>${when(x.t)} · ${x.mp?'with friends':'against bots'}</small></span><span class="tot">${x.s}</span></li>`).join('')}</ol>`
+${log.length?`<ol class="glist">${log.slice(0,8).map(x=>`<li class="${x.p===1?'w':''}"><span class="pl">${x.p}</span><span><b>${x.p===1?'Won':`${ord(x.p)} place`}</b><small>${when(x.t)} · ${x.mp?'with friends':x.st?`Story · ${esc(x.st)}`:'against bots'}</small></span><span class="tot">${x.s}</span></li>`).join('')}</ol>`
  :`<p class="tnone">No games yet. Your results land here after each game's 0-0 round.</p>`}
 <h3 class="lh">Badges<small>${got} of ${BADGES.length}</small></h3>
 ${badgeGrid()}
@@ -1110,7 +1217,7 @@ function drawShell(){
  if(sh.hidden===vis){sh.hidden=!vis;document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=vis);lastShell=''}
  if(!vis)return;
  for(const b of $('#tabs').children){if(b.dataset.t===VIEW.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.classList.toggle('on',b.dataset.t==='tables'&&NET.mode!=='solo')}
- const html={home:homeHTML,tables:tablesScreen,profile:profileHTML,settings:settingsHTML}[VIEW.tab]();
+ const html={home:homeHTML,story:storyHTML,tables:tablesScreen,profile:profileHTML,settings:settingsHTML}[VIEW.tab]();
  if(html===lastShell)return;
  const C=$('#scr'),same=C.dataset.t===VIEW.tab,keep={},f=document.activeElement?.id,y=C.scrollTop;
  C.querySelectorAll('input[id]').forEach(i=>{if(i.type!=='checkbox'&&i.type!=='range')keep[i.id]=i.value});
