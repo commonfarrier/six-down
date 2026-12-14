@@ -77,6 +77,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #rail i.op circle{fill:var(--pip)}
 #rail i.pop{animation:pop .5s ease-out}
 #board{width:100%;height:100%;display:block;touch-action:manipulation}
+#zoom{position:absolute;inset:0;pointer-events:none;z-index:2}
+#zoom .zm{position:absolute;border-radius:50%;overflow:hidden;pointer-events:auto;touch-action:manipulation;background:radial-gradient(circle,var(--felt1),var(--felt2));box-shadow:0 0 0 2px #f6eedf,0 0 0 4px #1ab3a599,0 12px 28px #0008;animation:zmIn .2s cubic-bezier(.23,1,.32,1) both}
+#zoom .zm svg{width:100%;height:100%;display:block}
+@keyframes zmIn{from{opacity:0;transform:scale(.92)}}
 .stk{cursor:pointer}
 .stk rect{fill:#2b1712;stroke:#f6eedf73;stroke-width:.05}
 .stk .s2{fill:#3a2019;stroke:#f6eedf40}
@@ -135,7 +139,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #drag.back{transition:transform .22s cubic-bezier(.3,.7,.3,1)}
 #hand button[data-i]{touch-action:none;-webkit-touch-callout:none}
 #hand button.lift{opacity:.22;transform:translateY(-4px)}
-#act .dh{display:inline-flex;align-items:center;gap:8px}
+#act .dh{display:inline-flex;align-items:center;gap:8px;min-width:0}
+#act .dt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#act:has(.dh){flex-wrap:nowrap}
 #act .dh svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ghost{fill:none;stroke:#ffffff45;stroke-width:.04;stroke-dasharray:.12 .1}
 .lk circle{fill:#1b0a0c;stroke:#ffffff38;stroke-width:.03}
@@ -604,6 +610,7 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 <main>
  <section id="table" aria-label="Table">
     <svg id="board" role="group" aria-label="Board" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="zoom" aria-hidden="true"></div>
     <button id="allB" hidden>Back to the open ends</button>
   <div id="coach" hidden aria-live="polite"></div>
   <p id="status" aria-live="polite"></p>
@@ -1220,33 +1227,35 @@ function geo(hide){
  return{items,slots};
 }
 const slotRect=(s,dbl)=>dbl?s.dbl:s.reg;
-/* Tiles never shrink below a readable size (TILE_MIN px for a tile's short side; larger with the Larger tiles setting).
-   When the whole board can't fit at that size, the oldest tiles of the longest arm fold into a face-down stack
-   marked +N, because only the open ends matter for play. Tapping a stack shows the whole board. */
+/* The whole board is always on show. The frame takes in every tile and every open end (both the spot a regular
+   tile and a double would take), so it doesn't jump when you pick a tile. When that makes the tiles small, picking
+   a tile opens a close-up of each open end to aim at. */
 const tileMin=()=>store.big?40:28,tileMax=()=>store.big?60:46;
 function frame(items,slots,BW,BH){
  let minX=-1.2,maxX=1.2,minY=-1.2,maxY=1.2;
  const ext=r=>{minX=Math.min(minX,r.x-r.w/2);maxX=Math.max(maxX,r.x+r.w/2);minY=Math.min(minY,r.y-r.h/2);maxY=Math.max(maxY,r.y+r.h/2)};
  items.forEach(ext);
- // while a tile is held, make room for the spot that tile would take (a double's spot can run straight on where a regular one turns)
- const held=S.sel!=null&&S.players[0].hand[S.sel];if(held)slots.forEach(s=>ext(slotRect(s,held[0]===held[1])));
+ slots.forEach(s=>{ext(s.reg);ext(s.dbl)});
  const pad=.6,w=Math.max(maxX-minX+pad*2,BW/tileMax()),h=Math.max(maxY-minY+pad*2,BH/tileMax());
  return{w,h,cx:(minX+maxX)/2,cy:(minY+maxY)/2,u:Math.min(BW/w,BH/h)};
 }
 function layout(){
  const B=$('#board'),BW=B.clientWidth||800,BH=B.clientHeight||500,hide=[0,0,0,0];
- let g=geo(hide),F=frame(g.items,g.slots,BW,BH);
- if(S.sel!=null)VIEW.allB=false;
- if(VIEW.allB)return{...g,F,folded:0};
- for(let n=0;n<40&&F.u<tileMin();n++){
-  // fold one more tile on whichever arm gains the most size (an arm always keeps its open end)
-  let pickG=null,pickF=null,pickK=-1;
-  S.arms.forEach((a,j)=>{if(a.length-hide[j]<=1)return;hide[j]++;const g2=geo(hide),F2=frame(g2.items,g2.slots,BW,BH);hide[j]--;
-   if(!pickF||F2.u>pickF.u+1e-6||(Math.abs(F2.u-pickF.u)<1e-6&&a.length-hide[j]>S.arms[pickK].length-hide[pickK])){pickG=g2;pickF=F2;pickK=j}});
-  if(pickK<0)break;
-  hide[pickK]++;g=pickG;F=pickF;
- }
- return{...g,F,folded:hide.reduce((a,b)=>a+b,0)};
+ const g=geo(hide),F=frame(g.items,g.slots,BW,BH);VIEW.allB=false;
+ return{...g,F,folded:0};
+}
+/* close-ups of the open ends while a tile is picked and the board is small: same drawing, cropped and enlarged */
+const ZOOM_AT=34;
+function drawZoom(svg,slots,sel,F){
+ const Z=$('#zoom');
+ if(!svg||F.u>=ZOOM_AT||S.tut){if(Z.innerHTML)Z.innerHTML='';return}
+ const B=$('#board'),T=$('#table').getBoundingClientRect(),R=B.getBoundingClientRect();
+ const BW=R.width,BH=R.height,ox=R.left-T.left+(BW-F.w*F.u)/2,oy=R.top-T.top+(BH-F.h*F.u)/2,x0=F.cx-F.w/2,y0=F.cy-F.h/2;
+ const size=Math.round(Math.min(132,Math.max(96,Math.min(BW,BH)*.3))),V=3.4,dbl=sel[0]===sel[1];
+ const inner=svg.replace(/tabindex="0"/g,'tabindex="-1"');
+ Z.innerHTML=slots.map(s=>{const r=slotRect(s,dbl),px=ox+(r.x-x0)*F.u,py=oy+(r.y-y0)*F.u;
+  const l=Math.max(4,Math.min(T.width-size-4,px-size/2)),t=Math.max(4,Math.min(T.height-size-4,py-size/2));
+  return `<div class="zm" style="left:${l}px;top:${t}px;width:${size}px;height:${size}px"><svg viewBox="${r.x-V/2} ${r.y-V/2} ${V} ${V}" aria-hidden="true">${inner}</svg></div>`}).join('');
 }
 function drawBoard(){
  const {items,slots,F,folded}=layout();
@@ -1266,6 +1275,7 @@ function drawBoard(){
  const {w,h,cx,cy}=F;
  const B=$('#board');B.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);B.innerHTML=svg;
  const pill=$('#allB');pill.hidden=!VIEW.allB;B.dataset.folded=folded;
+ drawZoom(sel?svg:'',slots,sel,F);
  S.fresh=null;S.burst=null;
 }
 
@@ -1290,7 +1300,7 @@ function drawHand(){
  const Y=$('#myTurn'),yt=mine?'<b>Your</b><b>turn</b>':'<b>Wait</b>';if(Y.dataset.h!==yt){Y.dataset.h=yt;Y.innerHTML=yt}Y.classList.toggle('on',mine);
  const A=$('#act');let a='';
  if(mine){
-  if(S.sel!=null)a=`<span class="dh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Drop ${tstr(me.hand[S.sel])} on an end, or tap one</span><button class="btn" id="bCancel">Cancel</button>${timedSeat(0)?'<span id="secs" class="secs" aria-hidden="true"></span>':''}`;
+  if(S.sel!=null)a=`<span class="dh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="dt">Drop ${tstr(me.hand[S.sel])} on an end, or tap one</span></span><button class="btn" id="bCancel">Cancel</button>${timedSeat(0)?'<span id="secs" class="secs" aria-hidden="true"></span>':''}`;
   else a=`<button class="btn" id="bPass"><svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg>Knock</button>${timedSeat(0)?'<span id="secs" class="secs" aria-hidden="true"></span>':''}`;
  }else if(S.phase==='start')a='<span>Deal in to get your tiles.</span>';
  if(S.phase==='play'&&!S.tut&&me.hand.length>1&&S.sel==null)a+=`<button class="btn shuf" id="bShuf" aria-label="Shuffle your tiles">${SHUF}<span class="tx">Shuffle</span></button>`;
@@ -1511,7 +1521,7 @@ function render(){clockSync();if(winOpen&&(S.phase!=='over'||!VIEW.game))winClos
 /* events */
 /* drag a tile onto an end */
 let D=null,eatClick=false;
-function dragTargets(){return[...$('#board').querySelectorAll('.slot')].map(el=>({el,k:+el.dataset.k,r:el.getBoundingClientRect()}))}
+function dragTargets(){return[...document.querySelectorAll('#zoom .slot'),...$('#board').querySelectorAll('.slot')].map(el=>({el,k:+el.dataset.k,r:el.getBoundingClientRect()}))}
 function overSlot(x,y){
  let best=null,bd=1e9;
  for(const t of D.slots){const {r}=t,pad=Math.max(26,r.width*.6),dx=Math.max(r.left-pad-x,0,x-r.right-pad),dy=Math.max(r.top-pad-y,0,y-r.bottom-pad);
@@ -1582,6 +1592,7 @@ const pick=e=>{const s=e.target.closest('.slot');if(s&&S.sel!=null&&S.turn===0)r
  if(e.target.closest('.stk')){VIEW.allB=true;drawBoard();$('#allB').focus();return}
  if(VIEW.allB&&!s){VIEW.allB=false;drawBoard()}};
 $('#board').addEventListener('click',pick);
+$('#zoom').addEventListener('click',pick);
 $('#allB').addEventListener('click',()=>{VIEW.allB=false;drawBoard();$('#board .stk')?.focus()});
 addEventListener('resize',()=>{if(S&&VIEW.game)drawBoard()});
 $('#board').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
