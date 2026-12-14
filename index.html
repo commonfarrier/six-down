@@ -850,8 +850,8 @@ const who=p=>`{p${p}}`;
 function fmt(m,me=0){return String(m||'').replace(/\{p(\d)\}/g,(_,d)=>{d=+d;const P=S.players[d];return d===me?'You':(P.nick||P.name)})}
 const tstr=t=>`${t[0]}-${t[1]}`;
 const PEN=12;
-/* six seconds a turn: the first three timeouts a game are free (the game plays for you), after that each one costs 12 */
-const TURN_MS=6000,FREE_STALLS=3;
+/* twelve seconds a turn: the first three timeouts a game are free (the game plays for you), after that each one costs 12 */
+const TURN_MS=12000,FREE_STALLS=3;
 const FROWN='<svg class="sad" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 16.6a5 5 0 0 1 8 0"/><circle class="e" cx="9" cy="9.8" r="1.1"/><circle class="e" cx="15" cy="9.8" r="1.1"/></svg>';
 const turnKey=()=>`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}`;
 const timedSeat=i=>{const P=S.players[i];return !S.tut&&!!P&&!!(P.timed??(P.human||P.remote))};
@@ -977,9 +977,9 @@ let botFor=null;
 function step(){
  if(S.phase!=='play')return;
  const P=S.players[S.turn];
+ if(!S.tut&&(P.human||P.remote))armTimer(); // set the deadline before guests hear about the turn
  render();
- if(S.tut)return;
- if(P.human||P.remote)return armTimer();
+ if(S.tut||P.human||P.remote)return;
  const stamp=`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}`;
  if(botFor===stamp)return;botFor=stamp;
  later(()=>{if(botFor===stamp)botFor=null;bot()},650+Math.random()*450);
@@ -987,12 +987,12 @@ function step(){
 let timerFor=null;
 function armTimer(){
  if(NET.mode==='guest'||S.phase!=='play'||!timedSeat(S.turn))return;
- const k=turnKey(),p=S.turn;if(timerFor===k)return;timerFor=k;
+ const k=turnKey(),p=S.turn;if(timerFor===k)return;timerFor=k;S.tdl=Date.now()+TURN_MS;
  later(()=>{
   if(timerFor!==k||turnKey()!==k||S.phase!=='play')return;
   if(S.rules&&!S.mp){timerFor=null;UI.tk=null;render();return armTimer()} // reading the rules in a solo game: the clock starts again after
   stall(p);
- },TURN_MS+(S.players[p].remote?700:0)); // a little grace for the trip over the network
+ },TURN_MS+(S.players[p].remote?1500:0)); // grace for the trip over the network: a guest's clock always reaches 0 first
 }
 function stall(p){
  const P=S.players[p];P.stalls=(P.stalls||0)+1;
@@ -1309,7 +1309,7 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Doubles unlock numbers.</b> Every number is locked until its double is on the table. Play the 3-3 on an end showing 3 and threes are open for everyone, on any end, for the rest of the round.</li>
 <li><b>No hints.</b> Drag a tile onto the end you want, or tap the tile and then the end. Put it on an end that can't take it and you get <b>+12 penalty points</b>. The tile stays in your hand.</li>
 <li><b>If you can play, you must.</b> Press Knock only when nothing fits; that's free. Knock while holding a tile that fits, or put a tile on the wrong end, and it's +12. Your turn is never skipped: after a mistake the tiles that fit glow gold until you play one.</li>
-<li><b>Six seconds a turn.</b> Take longer and the game plays for you. That's free three times a game; after that, every turn that runs out also costs <b>+12</b>. Everyone sees penalties, and a sad face sits on your score for the rest of the round.</li>
+<li><b>Twelve seconds a turn.</b> Take longer and the game plays for you. That's free three times a game; after that, every turn that runs out also costs <b>+12</b>. Everyone sees penalties, and a sad face sits on your score for the rest of the round.</li>
 <li><b>End of a round.</b> The round ends when someone plays their last tile, or when everyone knocks in a row.</li>
 <li><b>Blocked.</b> If everyone knocks in a row, nobody can play. Whoever has the fewest pips left wins the round, and everyone else's pips count <b>double</b>.</li>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
@@ -2011,7 +2011,7 @@ function sync(){
   const P=S.players[s];if(!P.remote)continue;
   const v=viewFor(s),x=extraFor(s),js=JSON.stringify([v,x]),f=ev.map(e=>e.p==null?e:{...e,p:(e.p-s+4)%4});
   if(js===NET.sent[s]&&!f.length)continue;
-  NET.sent[s]=js;netSend({t:'state',v,f,x},A4(s));
+  NET.sent[s]=js;netSend({t:'state',v,f,x,tl:S.tdl?Math.max(0,S.tdl-Date.now()):null},A4(s));
  }
  saveSess();
 }
@@ -2160,6 +2160,7 @@ function onState(m){
  if(old&&old.mp&&old.phase!=='over'&&v.phase==='over')recordGame(v.players[0].score,v.place||((v.ow||[]).includes(0)?1:4),true);
  if(m.x)NET.full={v,x:m.x};
  S=v;UI.v=null;
+ if(m.tl!=null&&S.phase==='play'&&timedSeat(S.turn)&&turnKey()!==UI.tk){UI.tk=turnKey();UI.t0=Date.now()-(TURN_MS-m.tl)}
  if(spOpen&&S.phase!=='intro'){spOpen=false;const E=$('#sp');E.classList.add('out');setTimeout(()=>{if(!spOpen){E.hidden=true;E.innerHTML=''}},380)}
  render();
  for(const e of m.f||[]){
