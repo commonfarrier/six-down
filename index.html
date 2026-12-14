@@ -2752,7 +2752,8 @@ function mpReady(){
  lastOv='';if(S)render();
 }
 function goOnline(){if(typeof WebSocket==='undefined'||location.protocol==='file:')return;NET.cloud=true;if(NET.mode==='solo')NET.via='cloud';mpReady()}
-fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+// CrazyGames never has the Wi-Fi server, so don't ask for it there (their checks flag the 404)
+if(CG.on)goOnline();else fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
  if(!j||!j.ok)return goOnline();
  NET.lan=true;NET.urls=j.urls||[];if(NET.mode==='solo')NET.via='lan';mpReady();
 }).catch(goOnline);
