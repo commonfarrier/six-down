@@ -175,6 +175,19 @@ aside{display:flex;flex-direction:column;gap:14px;min-height:0}
 @keyframes kfx{0%{opacity:0;transform:translateY(6px) scale(.5)}12%{opacity:1;transform:translateY(-14px) scale(1)}20%{transform:translateY(-14px) translateX(-5px) rotate(-8deg)}28%{transform:translateY(-14px)}36%{transform:translateY(-14px) translateX(-5px) rotate(-8deg)}44%{transform:translateY(-14px)}80%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 @keyframes glow{50%{opacity:.45}}
 .pt{font-style:normal;font-weight:600;color:light-dark(#c2311f,#ff8f7a)}
+.sad{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;flex:none}
+.sad .e{fill:currentColor;stroke:none}
+.sadw{display:inline-grid;place-items:center;vertical-align:.06em;margin-right:.14em;font-size:.6em;color:light-dark(#c2311f,#ff8f7a);animation:sadIn .45s cubic-bezier(.25,1.4,.4,1) both}
+@keyframes sadIn{from{opacity:0;transform:scale(.6) rotate(-12deg)}}
+.seat .tmr{position:absolute;left:10px;right:10px;bottom:2px;height:3px;border-radius:2px;background:var(--c);transform-origin:left;pointer-events:none;animation:drain var(--t) linear both}
+@keyframes drain{from{transform:scaleX(var(--s))}to{transform:scaleX(0)}}
+#clock{position:absolute;left:0;right:0;top:0;height:4px;background:#ffffff14;overflow:hidden}
+#clock[hidden]{display:none}
+#clock i{display:block;height:100%;background:var(--teal);transform-origin:left;animation:drain var(--t) linear both;transition:background-color .2s}
+#clock.low i{background:#ff8a75}
+.secs{min-width:3.2ch;font:700 15px/1 var(--body);font-variant-numeric:tabular-nums;color:#f3e9e3b3;text-align:left}
+.secs.low{color:#ff8a75}
+#toast .sad{width:22px;height:22px;color:#ff8a75}
 .nm{font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ct{display:block;font-size:13px;color:var(--mute);line-height:1.3}
 .sc{font:800 30px/1 var(--disp);font-variant-numeric:tabular-nums;text-align:right}
@@ -185,7 +198,7 @@ aside{display:flex;flex-direction:column;gap:14px;min-height:0}
 #log li{color:var(--mute);line-height:1.35}#log li:first-child{color:var(--ink)}
 #log b{color:var(--tealink);font-weight:600}
 
-footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-bottom,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-shadow:inset 0 1px 0 #ffffff12}
+footer{position:relative;background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-bottom,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-shadow:inset 0 1px 0 #ffffff12}
 #hand{display:flex;justify-content:flex-start;align-items:flex-end;gap:6px;min-height:96px;padding-top:10px}
 #hand button{all:unset;box-sizing:border-box;width:clamp(36px,calc((min(100vw,520px) - 120px)/7),54px);aspect-ratio:1/2;cursor:pointer;border-radius:7px;transition:transform .18s cubic-bezier(.2,.8,.25,1),opacity .2s;position:relative}
 #hand button svg{width:100%;height:100%;display:block;overflow:visible}
@@ -574,6 +587,7 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 
 <footer>
  <div class="rack"><span class="bulb" id="myBulb" style="--c:#35c46a" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span><div id="hand" aria-label="Your hand"></div></div>
+ <div id="clock" hidden aria-hidden="true"></div>
  <div id="act"></div>
 </footer>
 
@@ -836,6 +850,11 @@ const who=p=>`{p${p}}`;
 function fmt(m,me=0){return String(m||'').replace(/\{p(\d)\}/g,(_,d)=>{d=+d;const P=S.players[d];return d===me?'You':(P.nick||P.name)})}
 const tstr=t=>`${t[0]}-${t[1]}`;
 const PEN=12;
+/* six seconds a turn: the first three timeouts a game are free (the game plays for you), after that each one costs 12 */
+const TURN_MS=6000,FREE_STALLS=3;
+const FROWN='<svg class="sad" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 16.6a5 5 0 0 1 8 0"/><circle class="e" cx="9" cy="9.8" r="1.1"/><circle class="e" cx="15" cy="9.8" r="1.1"/></svg>';
+const turnKey=()=>`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}`;
+const timedSeat=i=>{const P=S.players[i];return !S.tut&&!!P&&!!(P.timed??(P.human||P.remote))};
 const pipsOf=h=>h.reduce((s,t)=>s+t[0]+t[1],0);
 function log(m){S.log.unshift(m);S.log.length=Math.min(S.log.length,40);S.msg=m}
 function later(fn,ms){const g=gen;setTimeout(()=>{if(g===gen)fn()},ms)}
@@ -863,7 +882,7 @@ const TUT=[
 function startTut(){
  if(NET.mode!=='solo')return;
  if(liveGame()&&!S.tut&&!confirm('Start the practice round? The game you have going will end.'))return;
- gen++;botFor=null;VIEW.game=true;VIEW.allB=false;
+ gen++;botFor=null;timerFor=null;VIEW.game=true;VIEW.allB=false;
  const players=blankPlayers(),H=[[[0,0],[0,3],[2,2],[2,3],[2,6]],[[6,5],[5,5],[5,1],[1,0],[2,1],[3,4]],[[6,4],[4,4],[4,5],[5,2],[6,3]],[[6,1],[1,1],[1,4],[4,2],[1,3],[0,5]]];
  players.forEach((p,i)=>p.hand=H[i].map(t=>[...t]));
  S={...demo(),phase:'play',r:0,C:6,arms:[[],[],[],[]],opened:Array(7).fill(false),players,turn:0,opener:1,passes:0,sel:null,last:{c:1},fc:null,winner:null,
@@ -931,7 +950,7 @@ const joinOpen=()=>!S.mp||S.phase==='over'||roundsLeft()>=LATE_BEST;
 const bestOf=p=>(p.rs||[]).filter(x=>x!=null).sort((a,b)=>a-b).slice(0,LATE_BEST).reduce((a,b)=>a+b,0);
 const LEN=()=>S.len||7;
 function newGame(cfg,ch){
- gen++;botFor=null;VIEW.game=true;
+ gen++;botFor=null;timerFor=null;VIEW.game=true;
  const players=blankPlayers();
  if(cfg)cfg.forEach((c,i)=>{const P=players[i];P.nick=c.name;if(i){P.name=c.name;P.remote=!!c.remote;P.away=!!c.away;P.joined=!!c.joined}});
  if(ch)ch.opp.forEach((o,k)=>{players[k+1].name=o;players[k+1].nick=o});
@@ -959,18 +978,46 @@ function step(){
  if(S.phase!=='play')return;
  const P=S.players[S.turn];
  render();
- if(S.tut||P.human||P.remote)return;
+ if(S.tut)return;
+ if(P.human||P.remote)return armTimer();
  const stamp=`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}`;
  if(botFor===stamp)return;botFor=stamp;
  later(()=>{if(botFor===stamp)botFor=null;bot()},650+Math.random()*450);
 }
-function bot(){
- if(S.phase!=='play'||S.players[S.turn].human||S.players[S.turn].remote)return;
- if(S.rules&&!S.mp)return later(bot,400);
- const p=S.turn,m=legal(p),sk=S.skill??1;
- if(!m.length)return pass(p);
- // weaker opponents sometimes just play whatever fits
- if(sk<1&&Math.random()<(1-sk)*.45){const x=m[Math.floor(Math.random()*m.length)];return play(p,x.t,x.k)}
+let timerFor=null;
+function armTimer(){
+ if(NET.mode==='guest'||S.phase!=='play'||!timedSeat(S.turn))return;
+ const k=turnKey(),p=S.turn;if(timerFor===k)return;timerFor=k;
+ later(()=>{
+  if(timerFor!==k||turnKey()!==k||S.phase!=='play')return;
+  if(S.rules&&!S.mp){timerFor=null;UI.tk=null;render();return armTimer()} // reading the rules in a solo game: the clock starts again after
+  stall(p);
+ },TURN_MS+(S.players[p].remote?700:0)); // a little grace for the trip over the network
+}
+function stall(p){
+ const P=S.players[p];P.stalls=(P.stalls||0)+1;
+ const pay=P.stalls>FREE_STALLS,left=Math.max(0,FREE_STALLS-P.stalls),m=pickMove(p,1);
+ if(p===0&&D)dragEnd(0,0,true);
+ S.sel=null;S.hint=false;
+ if(pay){P.score+=PEN;P.pen+=PEN;if(p===0)S.myPen++}
+ log(pay?`Time's up. ${who(p)} took a ${PEN}-point penalty for stalling.`:`Time's up. The game ${m?'played':'knocked'} for ${who(p)}.`);
+ fx({k:'stall',p,pay,left,kn:!m});stallFx(p,pay,left,!m);
+ timerFor=null;
+ if(m)play(p,m.t,m.k);else pass(p);
+}
+/* what everyone sees when a turn runs out; p is relative to this device */
+function stallFx(p,pay,left,kn){
+ const did=kn?'knocked':'played';
+ if(p===0){
+  if(pay){tq.unshift(`${FROWN}<span><b>Too slow.</b> Stalling costs you <b class="pn">+${PEN}</b>. The game ${did} for you.</span>`);toastNext();tone(140,.35,'sawtooth',.07);buzz([40,60,40]);penPop()}
+  else{tq.unshift(`<span><b>Time's up.</b> The game ${did} for you. ${left?`${left} free ${left===1?'one':'ones'} left, then stalling costs ${PEN}.`:`That was your last free one. Next time it costs ${PEN}.`}</span>`);toastNext()}
+ }else if(pay)penNote(p,' for stalling');
+}
+/* a penalty anyone takes is public */
+function penNote(p,why){tq.push(`${FROWN}<span><b>${fmt(who(p))}</b> took a <b class="pn">+${PEN}</b> penalty${why}.</span>`);toastNext()}
+function pickMove(p,sk){
+ const m=legal(p);if(!m.length)return null;
+ if(sk<1&&Math.random()<(1-sk)*.45)return m[Math.floor(Math.random()*m.length)];
  const hand=S.players[p].hand;let best=m[0],bs=-1e9;
  for(const x of m){
   const t=hand[x.t];let s=t[0]+t[1];
@@ -978,6 +1025,13 @@ function bot(){
   else{const e=endVal(x.k),o=t[0]===e?t[1]:t[0];if(hand.some(u=>u!==t&&u[0]===o&&u[1]===o))s+=3;if(S.opened[o])s+=1}
   s+=Math.random()*(2.5+(1-sk)*10);if(s>bs){bs=s;best=x}
  }
+ return best;
+}
+function bot(){
+ if(S.phase!=='play'||S.players[S.turn].human||S.players[S.turn].remote)return;
+ if(S.rules&&!S.mp)return later(bot,400);
+ const p=S.turn,best=pickMove(p,S.skill??1); // weaker opponents sometimes just play whatever fits
+ if(!best)return pass(p);
  play(p,best.t,best.k);
 }
 function play(p,ti,k){
@@ -1026,8 +1080,8 @@ function penalize(msg,p=0){
  const P=S.players[p],n=legal(p).length;
  P.score+=PEN;P.pen+=PEN;S.sel=null;S.hint=n>0;
  const full=msg+(n?` The glowing tile${n>1&&new Set(legal(p).map(m=>m.t)).size>1?'s fit':' fits'}.`:'');
- if(p){log(S.mp?`${who(p)} made a wrong move.`:`${who(p)} took a ${PEN}-point penalty.`);fx({k:'pen',p,msg:full});return render()}
- S.myPen++;log(S.mp?`${who(0)} made a wrong move.`:full);
+ if(p){log(`${who(p)} took a ${PEN}-point penalty.`);fx({k:'pen',p,msg:full});penNote(p,'');return render()}
+ S.myPen++;log(S.mp?`${who(0)} took a ${PEN}-point penalty.`:full);fx({k:'pen',p:0,msg:full});
  penFx(full);
  render();
 }
@@ -1035,8 +1089,9 @@ function penFx(full){
  tq.unshift(`<span>${full}</span>`);toastNext();
  tone(140,.35,'sawtooth',.07);tone(98,.45,'square',.05,.12);
  buzz([40,60,40])
- const T=$('#table'),N=$('#pen');for(const el of [T,N]){el.classList.remove('hit','go');void el.offsetWidth}T.classList.add('hit');N.classList.add('go');
+ penPop();
 }
+function penPop(){const T=$('#table'),N=$('#pen');for(const el of [T,N]){el.classList.remove('hit','go');void el.offsetWidth}T.classList.add('hit');N.classList.add('go')}
 function knockAll(p){sKnock();knockFx(p);const T=$('#table');T.classList.remove('knock');void T.offsetWidth;T.classList.add('knock')}
 function whyWrong(t,k){
  const e=endVal(k);
@@ -1192,8 +1247,8 @@ function drawHand(){
  $('#myBulb').classList.toggle('lit',mine);
  const A=$('#act');let a='';
  if(mine){
-  if(S.sel!=null)a=`<span class="dh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Drop ${tstr(me.hand[S.sel])} on an end, or tap one</span><button class="btn" id="bCancel">Cancel</button>`;
-  else a=`<button class="btn" id="bPass"><svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg>Knock</button>`;
+  if(S.sel!=null)a=`<span class="dh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Drop ${tstr(me.hand[S.sel])} on an end, or tap one</span><button class="btn" id="bCancel">Cancel</button>${timedSeat(0)?'<span id="secs" class="secs" aria-hidden="true"></span>':''}`;
+  else a=`<button class="btn" id="bPass"><svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg>Knock</button>${timedSeat(0)?'<span id="secs" class="secs" aria-hidden="true"></span>':''}`;
  }else if(S.phase==='start')a='<span>Deal in to get your tiles.</span>';
  if(A.dataset.h!==a){A.innerHTML=a;A.dataset.h=a}
  $('#bPass')?.classList.toggle('cue',!!(S.tut&&S.tut.i===3&&!S.tut.busy&&mine));
@@ -1206,8 +1261,9 @@ function drawTop(){
  const rank=ranks();
  $('#seats').innerHTML=S.players.map((p,i)=>{
   const on=S.phase==='play'&&S.turn===i;
-  const st=(S.phase==='start'?'Ready':`${p.hand.length} tile${p.hand.length===1?'':'s'}`)+(p.away?' · away':'')+(p.pen&&mine(i)?` <em class="pt">+${p.pen}</em>`:'');
-  return `<div class="seat ${on?'on':''}" style="--c:${p.col}"><span class="av" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}${on?'<span class="sr"> (playing now)</span>':''}</div><span class="ct">${st}</span></div><span class="bulb ${on?'lit':''}" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span>${mine(i)?`<b class="sc" aria-label="score ${p.score}">${p.score}<small>${S.phase==='start'||S.mp?'points':ord(rank[i])}</small></b>`:'<b class="sc pv" aria-label="score private">–<small>private</small></b>'}</div>`}).join('');
+  const st=(S.phase==='start'?'Ready':`${p.hand.length} tile${p.hand.length===1?'':'s'}`)+(p.away?' · away':'')+(p.pen?` <em class="pt">+${p.pen}</em>`:'');
+  const tl=on&&timedSeat(i)?clockLeft():0,sad=p.pen?`<span class="sadw" role="img" aria-label="${p.pen} penalty points this round">${FROWN}</span>`:'';
+  return `<div class="seat ${on?'on':''} ${p.pen?'pen':''}" style="--c:${p.col}">${tl?`<i class="tmr" style="--s:${(tl/TURN_MS).toFixed(3)};--t:${tl}ms" aria-hidden="true"></i>`:''}<span class="av" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}${on?'<span class="sr"> (playing now)</span>':''}</div><span class="ct">${st}</span></div><span class="bulb ${on?'lit':''}" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span>${mine(i)?`<b class="sc" aria-label="score ${p.score}">${sad}${p.score}<small>${S.phase==='start'||S.mp?'points':ord(rank[i])}</small></b>`:`<b class="sc pv" aria-label="score private">${sad}–<small>private</small></b>`}</div>`}).join('');
  $('#status').innerHTML=fmt(S.msg);
  const sb=$('#bSound'),off=store.mute&&!store.music;
  sb.innerHTML=store.music?'<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>':`<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${off?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
@@ -1253,6 +1309,7 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Doubles unlock numbers.</b> Every number is locked until its double is on the table. Play the 3-3 on an end showing 3 and threes are open for everyone, on any end, for the rest of the round.</li>
 <li><b>No hints.</b> Drag a tile onto the end you want, or tap the tile and then the end. Put it on an end that can't take it and you get <b>+12 penalty points</b>. The tile stays in your hand.</li>
 <li><b>If you can play, you must.</b> Press Knock only when nothing fits; that's free. Knock while holding a tile that fits, or put a tile on the wrong end, and it's +12. Your turn is never skipped: after a mistake the tiles that fit glow gold until you play one.</li>
+<li><b>Six seconds a turn.</b> Take longer and the game plays for you. That's free three times a game; after that, every turn that runs out also costs <b>+12</b>. Everyone sees penalties, and a sad face sits on your score for the rest of the round.</li>
 <li><b>End of a round.</b> The round ends when someone plays their last tile, or when everyone knocks in a row.</li>
 <li><b>Blocked.</b> If everyone knocks in a row, nobody can play. Whoever has the fewest pips left wins the round, and everyone else's pips count <b>double</b>.</li>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
@@ -1371,7 +1428,27 @@ function drawOv(){
   }
 }
 
-function render(){if(winOpen&&(S.phase!=='over'||!VIEW.game))winClose();if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawHand();drawCoach();drawBoard();drawOv();cgSync()}
+/* each device runs its own countdown from when it saw the turn begin; the host enforces it */
+function clockSync(){
+ const k=S.phase==='play'&&timedSeat(S.turn)?turnKey():null;
+ if(k!==UI.tk){UI.tk=k;UI.t0=Date.now()}
+}
+const clockLeft=()=>UI.tk?Math.max(1,TURN_MS-(Date.now()-UI.t0)):0;
+function drawClock(){
+ const C=$('#clock'),me=S.phase==='play'&&S.turn===0&&timedSeat(0)&&!S.tut,tl=me?clockLeft():0;
+ C.hidden=!me;if(!me){C.dataset.k='';return}
+ const k=UI.tk+':'+UI.t0;if(C.dataset.k!==k){C.dataset.k=k;C.innerHTML=`<i style="--s:${(tl/TURN_MS).toFixed(3)};--t:${tl}ms"></i>`}
+ clockTick();
+}
+function clockTick(){
+ if(!S||S.phase!=='play'||!UI.tk)return;
+ const tl=clockLeft(),low=tl<=2000,sec=Math.ceil(tl/1000),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const n=$('#secs');if(n){n.textContent=sec+'s';n.classList.toggle('low',low)}
+ $('#clock')?.classList.toggle('low',low);
+ if(rm){const f=tl/TURN_MS;document.querySelectorAll('#clock i,.seat .tmr').forEach(e=>e.style.transform=`scaleX(${f})`)}
+}
+setInterval(clockTick,200);
+function render(){clockSync();if(winOpen&&(S.phase!=='over'||!VIEW.game))winClose();if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawHand();drawClock();drawCoach();drawBoard();drawOv();cgSync()}
 
 /* events */
 /* drag a tile onto an end */
@@ -1914,7 +1991,7 @@ function viewFor(seat){
  const rot=i=>i==null?i:(i-seat+4)%4,end=S.phase==='round'||S.phase==='over';
  const players=[0,1,2,3].map(j=>{const a=(j+seat)%4,P=S.players[a],me=a===seat;
   return{...P,name:me?'You':(P.nick||P.name),human:me,remote:false,hand:me?P.hand:P.hand.map(()=>[0,0]),
-   ...(me||S.phase==='over'?{}:{score:null,hist:[],pen:0,last:null,raw:null,prev:null,x2:false,rs:null,all:null})}});
+   timed:!!(P.human||P.remote),...(me||S.phase==='over'?{}:{score:null,hist:[],last:null,raw:null,prev:null,x2:false,rs:null,all:null})}});
  const win=end?{rw:roundWinners().map(rot),...(S.phase==='over'?{ow:gameWinners().map(rot),place:ranks()[seat]}:{})}:{};
  return{...S,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick,stamp:stampOf(),...win};
 }
@@ -2090,6 +2167,8 @@ function onState(m){
   else if(e.k==='play'){sClack();if(e.p===0)buzz(12)}
   else if(e.k==='knock')knockAll(e.p);
   else if(e.k==='pen'&&e.p===0)penFx(e.msg);
+  else if(e.k==='pen')penNote(e.p,'');
+  else if(e.k==='stall')stallFx(e.p,e.pay,e.left,e.kn);
   else if(e.k==='fc'&&S.fc){tq.unshift(fcToast());toastNext();later(sWin,350)}
   else if(e.k==='block'){tq.unshift(blockToast());toastNext()}
   else if(e.k==='end')sEnd();
