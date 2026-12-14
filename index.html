@@ -88,6 +88,17 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 .tile.new{transform-box:fill-box;transform-origin:center;animation:drop .38s cubic-bezier(.2,.8,.25,1)}
 .slot{fill:#1ab3a52e;stroke:#5fe0d4;stroke-width:.06;stroke-dasharray:.16 .1;cursor:pointer;animation:pulse 1.3s ease-in-out infinite}
 .slot:hover,.slot:focus-visible{fill:#1ab3a566;outline:none}
+.slot{transform-box:fill-box;transform-origin:center;transition:fill .15s,stroke-width .15s,transform .18s cubic-bezier(.2,.8,.25,1)}
+.slot.over{fill:#1ab3a580;stroke:#9ff0e8;stroke-width:.09;stroke-dasharray:none;transform:scale(1.08);animation:none}
+.endring{fill:none;stroke:#f6eedf;stroke-opacity:.55;stroke-width:.05;transform-box:fill-box;transform-origin:center;animation:ringIn .5s cubic-bezier(.2,.8,.25,1) both;pointer-events:none}
+@keyframes ringIn{from{stroke-opacity:0;transform:scale(1.12)}}
+#drag{position:fixed;left:0;top:0;z-index:8;pointer-events:none;will-change:transform;filter:drop-shadow(0 14px 16px #00000066)}
+#drag svg{width:100%;height:100%;display:block;overflow:visible}
+#drag.back{transition:transform .22s cubic-bezier(.3,.7,.3,1)}
+#hand button[data-i]{touch-action:none;-webkit-touch-callout:none}
+#hand button.lift{opacity:.22;transform:translateY(-4px)}
+#act .dh{display:inline-flex;align-items:center;gap:8px}
+#act .dh svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ghost{fill:none;stroke:#ffffff45;stroke-width:.04;stroke-dasharray:.12 .1}
 .lk circle{fill:#1b0a0c;stroke:#ffffff38;stroke-width:.03}
 .lk path{fill:none;stroke:#f3e9e3;stroke-width:.06;stroke-linecap:round}
@@ -582,7 +593,9 @@ function drawBoard(){
  let svg='';
  const sel=S.sel!=null&&S.turn===0&&S.phase==='play'?S.players[0].hand[S.sel]:null;
  const targets=sel?[0,1,2,3]:[];
- items.forEach(t=>{const f=S.fresh&&t.k===S.fresh.k&&t.i===S.fresh.i;svg+=tileG(t,f?'new':'')});
+ const placed=S.arms.reduce((n,a)=>n+a.length,0),full=placed>=8;
+ items.forEach(t=>{const f=S.fresh&&t.k===S.fresh.k&&t.i===S.fresh.i;svg+=tileG(t,f?'new':'');
+  if(full&&t.k!=null&&t.i===S.arms[t.k].length-1)svg+=`<rect class="endring" x="${t.x-t.w/2-.09}" y="${t.y-t.h/2-.09}" width="${t.w+.18}" height="${t.h+.18}" rx=".17"/>`});
  targets.forEach(k=>{const r=slotRect(slots[k],sel[0]===sel[1]);svg+=`<rect class="slot" data-k="${k}" tabindex="0" role="button" aria-label="Play ${tstr(sel)} on the ${ARMS[k].k} end" x="${r.x-r.w/2}" y="${r.y-r.h/2}" width="${r.w}" height="${r.h}" rx=".11"/>`});
  const pad=.8;let w=maxX-minX+pad*2,h=maxY-minY+pad*2,cx=(minX+maxX)/2,cy=(minY+maxY)/2;
  w=Math.max(w,11);h=Math.max(h,9);
@@ -599,7 +612,7 @@ function drawHand(){
  $('#myBulb').classList.toggle('lit',mine);
  const A=$('#act');let a='';
  if(mine){
-  if(S.sel!=null)a=`<span>Play ${tstr(me.hand[S.sel])} on</span>`+ARMS.map((x,k)=>`<button class="btn pri" data-k="${k}">${x.k[0].toUpperCase()+x.k.slice(1)}</button>`).join('')+`<button class="btn" id="bCancel">Cancel</button>`;
+  if(S.sel!=null)a=`<span class="dh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Drop ${tstr(me.hand[S.sel])} on an end, or tap one</span><button class="btn" id="bCancel">Cancel</button>`;
   else a=`<button class="btn" id="bPass"><svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg>Knock</button>`;
  }else if(S.phase==='start')a='<span>Deal in to get your tiles.</span>';
  if(A.dataset.h!==a){A.innerHTML=a;A.dataset.h=a}
@@ -695,7 +708,51 @@ function drawOv(){
 function render(){drawTop();drawBoard();drawHand();drawOv()}
 
 /* events */
+/* drag a tile onto an end */
+let D=null,eatClick=false;
+function dragTargets(){return[...$('#board').querySelectorAll('.slot')].map(el=>({el,k:+el.dataset.k,r:el.getBoundingClientRect()}))}
+function overSlot(x,y){
+ let best=null,bd=1e9;
+ for(const t of D.slots){const {r}=t,pad=Math.max(26,r.width*.6),dx=Math.max(r.left-pad-x,0,x-r.right-pad),dy=Math.max(r.top-pad-y,0,y-r.bottom-pad);
+  if(dx===0&&dy===0){const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));if(d<bd){bd=d;best=t}}}
+ return best;
+}
+function dragMove(x,y){
+ const g=D.g,lift=D.touch?D.h*.75:D.h*.5;
+ g.style.transform=`translate(${x-D.w/2}px,${y-lift}px) rotate(${Math.max(-8,Math.min(8,(x-D.lx)*.6))}deg) scale(1.12)`;D.lx=x+(D.lx-x)*.7;
+ const o=overSlot(x,y-lift+D.h/2);
+ if(o!==D.over){D.over?.el.classList.remove('over');o?.el.classList.add('over');D.over=o;if(o)tone(330+o.k*40,.05,'sine',.03)}
+}
+function dragStart(){
+ const b=D.btn,r=b.getBoundingClientRect();
+ S.sel=D.i;drawBoard();D.slots=dragTargets();
+ const g=document.createElement('div');g.id='drag';g.innerHTML=vTile(...S.players[0].hand[D.i]);
+ Object.assign(g.style,{width:r.width+'px',height:r.height+'px'});document.body.appendChild(g);
+ Object.assign(D,{g,w:r.width,h:r.height,r0:r,lx:D.x0,on:true});
+ [...$('#hand').querySelectorAll('button')].forEach(x=>x.classList.toggle('sel',x===b));b.classList.add('lift');
+ navigator.vibrate?.(8);
+}
+function dragEnd(x,y,cancel){
+ const d=D;D=null;if(!d||!d.on)return;eatClick=true;setTimeout(()=>eatClick=false,0);
+ const k=!cancel&&d.over?d.over.k:null;
+ if(k!=null&&S.turn===0&&S.phase==='play'){d.g.remove();return tryPlay(d.i,k)}
+ d.over?.el.classList.remove('over');
+ d.g.classList.add('back');d.g.style.transform=`translate(${d.r0.left}px,${d.r0.top}px) rotate(0) scale(1)`;
+ setTimeout(()=>{d.g.remove();S.sel=null;render()},230);
+}
+$('#hand').addEventListener('pointerdown',e=>{
+ const b=e.target.closest('button[data-i]');if(!b||S.phase!=='play'||S.turn!==0||D||e.button>0)return;
+ D={btn:b,i:+b.dataset.i,x0:e.clientX,y0:e.clientY,id:e.pointerId,on:false,touch:e.pointerType!=='mouse'};
+});
+addEventListener('pointermove',e=>{
+ if(!D||e.pointerId!==D.id)return;
+ if(!D.on){if(Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<7)return;if(S.turn!==0||S.phase!=='play'){D=null;return}dragStart()}
+ e.preventDefault();dragMove(e.clientX,e.clientY);
+},{passive:false});
+addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id){if(D.on)dragEnd(e.clientX,e.clientY,false);else D=null}});
+addEventListener('pointercancel',e=>{if(D&&e.pointerId===D.id)dragEnd(0,0,true)});
 $('#hand').addEventListener('click',e=>{
+ if(eatClick){e.stopPropagation();return}
  const b=e.target.closest('button[data-i]');if(!b||S.phase!=='play'||S.turn!==0)return;
  const i=+b.dataset.i;S.sel=S.sel===i?null:i;render();
 });
@@ -743,6 +800,7 @@ function start(data){
  if(S.phase==='intro')showSplash();
  if(S.phase==='play')step();
 }
+if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
