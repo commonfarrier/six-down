@@ -14,7 +14,7 @@ It runs in any modern browser and is built phone-first. On a phone you can insta
 The game opens on a home screen with five tabs along the bottom:
 
 - **Home**: play against the bots, continue a game you left, or go to Play with friends.
-- **Story**: a six-chapter run from Gogo's Sunday table to the Double Six Invitational. Early heats are three rounds, the cup rounds five, and the last two the full seven. Opponents get sharper as you climb, and each chapter unlocks when you meet the one before it.
+- **Story**: a six-chapter run from Gogo's Sunday table to the Double Six Invitational. Early heats are three rounds, the cup rounds five, and the last two the full seven. Opponents get sharper as you climb, and each chapter unlocks when you meet the one before it. Two more views sit beside the chapters: **Standings**, a circuit table where you climb past the story's fifteen characters on your best finish at each table (later tables weigh more), and **Achievements**, ten story feats such as finishing ahead of Dex, a penalty-free win, or first place at all six tables.
 - **Tables**: every open table, hosting your own, and joining with a code. Your table lives here while you play.
 - **Profile**: your name, the double you play under, your record, recent games and badges.
 - **Settings**: music, volume, sound effects, vibration, light or dark theme, and how to play.

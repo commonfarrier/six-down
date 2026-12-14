@@ -426,6 +426,29 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 .chap .st{font-weight:600;font-size:14px;color:var(--tealink);text-align:right;line-height:1.25}
 .chap .st small{font-weight:500}
 .chap .lock{width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sseg{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:0 0 18px}
+.sseg button{padding:10px 6px}
+.circ,.achl{list-style:none;padding:0;margin:4px 0 0}
+.circ li{display:grid;grid-template-columns:26px 32px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:58px;padding:4px 10px;border-top:1px solid var(--line)}
+.circ li:last-child,.achl li:last-child{border-bottom:1px solid var(--line)}
+.circ .pl{font:800 22px/1 var(--disp);color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+.circ .av{width:32px;height:32px;font-size:16px}
+.circ b{display:block;font-weight:600;line-height:1.3}.circ small{display:block;color:var(--mute);font-size:13px}
+.circ .tot{font:800 24px/1 var(--disp);font-variant-numeric:tabular-nums;text-align:right}
+.circ li.you{background:var(--card2);border-radius:12px;border-top-color:transparent}
+.circ li.you+li{border-top-color:transparent}
+.circ li.you b{color:var(--tealink)}
+.circ li.top .pl{color:#b88a2e}
+.achl li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:16px;align-items:center;min-height:68px;padding:8px 4px;border-top:1px solid var(--line)}
+.achl .mk{width:24px;height:48px}.achl .mk svg{width:100%;height:100%;display:block}
+.achl li:not(.got) .mk{opacity:.35}
+.achl b{display:block;font-weight:600;line-height:1.3}.achl small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.achl .st{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+.achl li.got .st{color:var(--tealink);font-weight:600}
+.climb{font-size:15px}
+.newach{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}
+.newach li{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.newach svg{width:16px;height:32px;flex:none}
 .tale{font-style:italic;font-size:17px!important;line-height:1.55;color:var(--ink);margin:4px 0 16px!important}
 .btn.wide small{font-weight:500;color:var(--mute);margin-left:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -509,6 +532,27 @@ const STORY=[
   win:"The room is on its feet. Gogo is the first to shake your hand. “Forty years,” she says. “Same table on Sunday?”",
   lose:"Ma Nomsa nods to you on the way out. “Next winter,” she says. Gogo is already saving you a seat."}];
 const RW=['','one','two','three','four','five','six','seven'];
+/* the circuit: everyone you meet in the story, with their standing. You climb it with your best finish at each table */
+const CIRCUIT=[['Ma Nomsa',2400,'The Invitational'],['Dex',1900,'Sharp Cuts'],['Gogo',1500,"Gogo's kitchen"],['Ms Pillay',1300,'City Domino Club'],
+ ['Andre',1000,'City Domino Club'],['Sibusiso',800,'The community hall'],['Naledi',620,'The community hall'],['Neo',600,'The community hall'],
+ ['Bra Mike',450,'Sharp Cuts'],['Zanele',380,'Sharp Cuts'],['Mama Joy',300,'The Corner Tavern'],['Kagiso',200,'The Corner Tavern'],
+ ['Tumi',160,'The Corner Tavern'],['Vusi',90,"Gogo's kitchen"],['Lerato',60,"Gogo's kitchen"]].map(([name,pts,venue])=>{
+  const ci=STORY.findIndex(c=>c.opp.includes(name));return{name,pts,venue,col:CAST[STORY[ci].opp.indexOf(name)+1].col}});
+const WEIGHT=[1,2,3,4,6,10],PLACE_PTS=[100,60,30,10];
+const DEX_CH=STORY.filter(c=>c.opp.includes('Dex')).map(c=>c.id);
+const ACH=[
+ {id:'first',n:1,name:'First table',d:'Win your first chapter.'},
+ {id:'spotless',n:0,name:'Spotless',d:'Win a chapter without a single penalty.'},
+ {id:'dex',n:2,name:'Dex who?',d:'Finish a chapter ahead of Dex.'},
+ {id:'rival',n:3,name:'Rivalry settled',d:'Finish ahead of Dex in all three chapters Dex plays.',prog:sp=>[DEX_CH.filter(id=>sp.dex[id]).length,DEX_CH.length]},
+ {id:'outs',n:4,name:'Out first, every time',d:'Go out first in every round of a chapter.'},
+ {id:'comeback',n:5,name:'Comeback',d:'Win a chapter after finishing the first round last.'},
+ {id:'low',n:1,name:'Light hands',d:'Win a seven-round chapter on 30 points or fewer.'},
+ {id:'bonus',n:6,name:'Showstopper',d:'Make a Full Circle or Two Pair in Story.'},
+ {id:'champ',n:6,name:'Champion',d:'Win the Double Six Invitational.'},
+ {id:'perfect',n:6,name:'Perfect circuit',d:'Finish first at all six tables, the first two included.',prog:sp=>[STORY.filter(c=>sp.first[c.id]).length,STORY.length]}];
+const myPts=()=>{const sp=SP();return STORY.reduce((t,c)=>t+(sp.pts[c.id]||0),0)};
+const circRank=(p=myPts())=>1+CIRCUIT.filter(c=>c.pts>=p).length;
 const goalTxt=c=>c.goal===1?'Win the match':'Finish in the top two';
 const BADGES=[
  {id:'clean',n:0,name:'Clean hands',d:'Play your last tile to end a round.'},
@@ -530,7 +574,7 @@ const save=()=>{try{localStorage.setItem('sixdown.v1',JSON.stringify(store))}cat
 const buzz=p=>{if(store.vib!==false&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 function applyTheme(){const t=store.theme,d=document.documentElement;if(t==='light'||t==='dark')d.dataset.theme=t;else delete d.dataset.theme}
 applyTheme();
-const SP=()=>store.story||(store.story={at:0,won:{},best:{}});
+const SP=()=>{const sp=store.story||(store.story={at:0,won:{},best:{}});for(const k of ['pts','ach','dex','first','lost'])sp[k]=sp[k]||{};return sp};
 function recordGame(score,place,mp,st){
  store.games++;if(place===1)store.wins++;if(store.best==null||score<store.best)store.best=score;
  store.log=[{t:Date.now(),s:score,p:place,mp:!!mp,...(st?{st}:{})},...(store.log||[])].slice(0,20);save();
@@ -779,6 +823,7 @@ function endRound(){
  S.players.forEach((p,i)=>{const raw=pipsOf(p.hand),x2=!!S.fc&&i!==S.fc.p&&raw>0,n=x2?raw*2:raw;p.raw=raw;p.x2=x2;p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n)});
  if(S.winner===0)unlock('clean');
  else if(me.last<=3)unlock('light');
+ if(S.story!=null){if(S.winner===0)S.outs=(S.outs||0)+1;if(S.fc&&S.fc.p===0)S.fcMe=1;if(S.r===0)S.lastR1=ranks()[0]===4}
  if(LEN()===7&&S.r===3){const mx=Math.max(...S.players.map(p=>p.score));S.lastAtHalf=me.score===mx&&S.players.filter(p=>p.score===mx).length===1}
  sEnd();fx({k:S.r===LEN()-1?'over':'end'});
  if(S.r===LEN()-1){
@@ -787,8 +832,20 @@ function endRound(){
   const ci=STORY.findIndex(c=>c.id===S.story);
   recordGame(me.score,ranks()[0],S.mp,ci>=0?STORY[ci].title:null);
   if(ci>=0){
-   const ch=STORY[ci],sp=SP();
-   if(ranks()[0]<=ch.goal){sp.won[ch.id]=1;sp.best[ch.id]=Math.min(sp.best[ch.id]??1e9,me.score);sp.at=Math.max(sp.at,Math.min(ci+1,STORY.length-1));if(ci===STORY.length-1){sp.champ=1;unlock('champ')}}
+   const ch=STORY[ci],sp=SP(),pl=ranks()[0],ok=pl<=ch.goal,before=circRank();
+   S.newAch=[];
+   const ach=id=>{if(sp.ach[id])return;sp.ach[id]=Date.now();S.newAch.push(id);const a=ACH.find(x=>x.id===id);tq.push(`${vTile(a.n,a.n,'dbl')}<span>Achievement: ${a.name}</span>`);toastNext()};
+   sp.pts[ch.id]=Math.max(sp.pts[ch.id]||0,PLACE_PTS[pl-1]*WEIGHT[ci]);
+   const dx=S.players.findIndex(p=>p.name==='Dex');
+   if(dx>0&&me.score<S.players[dx].score){sp.dex[ch.id]=1;ach('dex');if(DEX_CH.every(id=>sp.dex[id]))ach('rival')}
+   if(S.fcMe)ach('bonus');
+   if(ok){
+    sp.won[ch.id]=1;sp.best[ch.id]=Math.min(sp.best[ch.id]??1e9,me.score);sp.at=Math.max(sp.at,Math.min(ci+1,STORY.length-1));
+    ach('first');if(!S.myPen)ach('spotless');if(S.outs===LEN())ach('outs');if(S.lastR1)ach('comeback');if(LEN()===7&&me.score<=30)ach('low');
+    if(ci===STORY.length-1){sp.champ=1;unlock('champ');ach('champ')}
+    if(pl===1){sp.first[ch.id]=1;if(STORY.every(c=>sp.first[c.id]))ach('perfect')}
+   }else sp.lost[ch.id]=(sp.lost[ch.id]||0)+1;
+   S.circ={a:before,b:circRank()};
    save();
   }
   sWin();if(LEN()===7)unlock('six');if(won){unlock('boss');if(S.lastAtHalf)unlock('back')}
@@ -944,7 +1001,9 @@ function storyOverHTML(){
  return `${ok?`<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${cols[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>`:''}
 <p class="sub">Chapter ${i+1} of ${STORY.length} · ${ch.title}</p><h2 id="ovT">${title}</h2>
 <p>You finished ${ord(pl)} with ${me.score} points. ${ch.goal===1?'You needed to win.':'You needed the top two.'}</p>
-<p class="tale">${ch[ok?'win':'lose']}</p>${resultRows(false)}
+<p class="tale">${ch[ok?'win':'lose']}</p>
+${S.circ?`<p class="climb">${S.circ.b<S.circ.a?`Circuit standings: up from ${ord(S.circ.a)} to <b>${ord(S.circ.b)}</b>.`:`Circuit standings: ${ord(S.circ.b)}.`}</p>`:''}
+${S.newAch?.length?`<ul class="newach" aria-label="Achievements earned">${S.newAch.map(id=>{const a=ACH.find(x=>x.id===id);return `<li>${vTile(a.n,a.n,'dbl')}Achievement: ${a.name}</li>`}).join('')}</ul>`:''}${resultRows(false)}
 <div class="row">${next}<button class="btn" data-a="home">Home</button></div>`;
 }
 function fcBanner(){if(!S.fc)return'';const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
@@ -1071,7 +1130,8 @@ function onAct(e){
  else if(a==='tab')go(el.dataset.t);
  else if(a==='chSel'){VIEW.ch=+el.dataset.i;render();$('#scr').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
  else if(a==='chPlay'){const ch=STORY[+el.dataset.i];if(!ch||+el.dataset.i>SP().at)return;S.rules=false;VIEW.ch=+el.dataset.i;newGame(null,ch);musicStart()}
- else if(a==='chNext'){VIEW.ch=+el.dataset.i;go('story')}
+ else if(a==='chNext'){VIEW.ch=+el.dataset.i;VIEW.sv='ch';go('story')}
+ else if(a==='sv'){VIEW.sv=el.dataset.v;render();$('#scr').scrollTop=0}
  else if(a==='home')go('home');
  else if(a==='resume'){VIEW.game=true;render();if(S.phase==='play')musicStart()}
  else if(a==='tile'){store.tile=+el.dataset.n;save();buzz(8);render()}
@@ -1159,7 +1219,30 @@ function tablesScreen(){
  if(!mpOK()&&NET.mode==='solo')return `<div class="pg"><h1 class="sh">Tables</h1><p class="lede">${location.protocol==='file:'?'Playing with friends needs the online version of the game, or node server.js on your Wi-Fi.':'Connecting to the game service…'}</p></div>`;
  return `<div class="pg">${lobbyHTML().replace(/ id="ovT"/g,'')}</div>`;
 }
+function storySeg(){
+ const v=VIEW.sv||'ch';
+ return `<div class="seg sseg" role="group" aria-label="Story views">${[['ch','Chapters'],['lb','Standings'],['ach','Achievements']].map(([k,l])=>`<button data-a="sv" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`;
+}
+function standingsHTML(){
+ const sp=SP(),pts=myPts(),won=STORY.filter(c=>sp.won[c.id]).length;
+ const rows=[...CIRCUIT,{name:store.name||'You',pts,venue:won?`${won} of ${STORY.length} tables won`:'New to the circuit',col:CAST[0].col,you:1}].sort((a,b)=>b.pts-a.pts||(a.you?1:-1));
+ const at=rows.findIndex(r=>r.you)+1;
+ return `<div class="pg story"><h1 class="sh">The Double Six</h1>${storySeg()}
+<p class="lede">${at===1?'You top the circuit.':`You're ${ord(at)} of ${rows.length} on the circuit.`} Points come from your best finish at each table, and the later tables count for more.</p>
+<ol class="circ">${rows.map((r,i)=>`<li class="${r.you?'you':''} ${i===0?'top':''}"${r.you?' aria-current="true"':''}><span class="pl">${i+1}</span><span class="av" style="--c:${r.col}" aria-hidden="true">${esc(r.name[0])}</span><span><b>${esc(r.name)}${r.you?' (you)':''}</b><small>${r.venue}</small></span><span class="tot">${r.pts}</span></li>`).join('')}</ol>
+</div>`;
+}
+function achHTML(){
+ const sp=SP(),got=ACH.filter(a=>sp.ach[a.id]).length;
+ return `<div class="pg story"><h1 class="sh">The Double Six</h1>${storySeg()}
+<p class="lede">${got} of ${ACH.length} unlocked.${got<ACH.length?' Some take more than one game.':' Every one of them.'}</p>
+<ol class="achl">${ACH.map(a=>{const t=sp.ach[a.id],pr=!t&&a.prog?a.prog(sp):null;
+ return `<li class="${t?'got':''}"><span class="mk" aria-hidden="true">${vTile(a.n,a.n,t?'dbl':'')}</span><span><b>${a.name}</b><small>${a.d}</small></span><span class="st">${t?when(t):pr?`${pr[0]} of ${pr[1]}`:'Locked'}</span></li>`}).join('')}</ol>
+</div>`;
+}
 function storyHTML(){
+ if(VIEW.sv==='lb')return standingsHTML();
+ if(VIEW.sv==='ach')return achHTML();
  const sp=SP(),sel=Math.min(VIEW.ch??sp.at,sp.at),ch=STORY[sel],won=!!sp.won[ch.id],n=sel+1;
  const live=liveGame()&&S.story===ch.id,count=STORY.filter(c=>sp.won[c.id]).length;
  const lede=sp.champ?"You won the Invitational. Every table is open, so play any of them again."
@@ -1167,7 +1250,7 @@ function storyHTML(){
   :"Six tables between Gogo's kitchen and the Double Six Invitational. Win each one to be invited to the next.";
  const play=live?`<div class="two"><button class="btn pri big" data-a="resume">Continue<small>Round ${S.r+1} of ${LEN()}</small></button><button class="btn ghost" data-a="chPlay" data-i="${sel}">Start over</button></div>`
   :`<button class="btn pri big" data-a="chPlay" data-i="${sel}">${won?'Play it again':'Sit down'}<small>${RW[ch.len][0].toUpperCase()+RW[ch.len].slice(1)} rounds · ${goalTxt(ch).toLowerCase()}</small></button>`;
- return `<div class="pg story"><h1 class="sh">The Double Six</h1><p class="lede">${lede}</p>
+ return `<div class="pg story"><h1 class="sh">The Double Six</h1>${storySeg()}<p class="lede">${lede}</p>
 <section class="feat" aria-labelledby="chT"><span class="mk" aria-hidden="true">${vTile(n,n,won?'dbl':'')}</span>
 <h2 id="chT">${ch.title}</h2><p class="at">Chapter ${n} · ${ch.venue}</p>
 <p class="tx">${ch.intro}</p>
