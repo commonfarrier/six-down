@@ -18,6 +18,7 @@ if (-not $html.Contains($marker)) { throw "index.html has no sd-platform tag; ca
 $html = $html.Replace($marker, '<meta name="sd-platform" content="crazygames">')
 # CrazyGames serves the game in its own page, so the app manifest and install prompt are left out
 $html = $html.Replace('<link rel="manifest" href="manifest.webmanifest">', '')
+$html = $html.Replace('<title>Six Down dominoes</title>', '<title>Six Down</title>')
 [IO.File]::WriteAllText((Join-Path $stage 'index.html'), $html, (New-Object Text.UTF8Encoding $false))
 
 Copy-Item -Recurse (Join-Path $root 'icons') (Join-Path $stage 'icons')
