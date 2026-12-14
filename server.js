@@ -213,6 +213,14 @@ setInterval(() => {
   }
 }, 60000).unref();
 
+server.on('error', e => {
+  if (e.code === 'EACCES' || e.code === 'EADDRINUSE') {
+    console.error(`\n  Port ${PORT} is ${e.code === 'EADDRINUSE' ? 'already in use' : 'reserved on this computer'}. Try another port, for example:\n\n    node server.js ${PORT === 8090 ? 8095 : 8090}\n`);
+    process.exit(1);
+  }
+  throw e;
+});
+
 server.listen(PORT, '0.0.0.0', () => {
   const urls = lanUrls();
   console.log('\n  Six Down is running on your network.\n');

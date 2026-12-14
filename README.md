@@ -19,7 +19,7 @@ Up to four people can play together, each on their own phone or laptop, as long 
    node server.js
    ```
 
-   It prints an address like `http://192.168.8.16:8080/`. On Windows, if a firewall prompt appears, allow Node.js on **private networks**, or phones can't connect.
+   It prints an address like `http://192.168.1.20:8080/`; use the one that starts with `192.168.` or `10.`, which is your Wi-Fi. On Windows, if a firewall prompt appears, allow Node.js on **private networks**, or phones can't connect. If it says the port is reserved or in use, pick another one, for example `node server.js 8090`.
 2. The host opens that address, taps **Play with friends**, types a name and taps **Host a table**. The table gets a four-letter code.
 3. Everyone else opens the address on the same Wi-Fi, taps **Play with friends**, types a name and the code, and taps **Join table**. The host's screen shows a ready-made link with the code filled in, too.
 4. The host taps **Start game**.
