@@ -9,9 +9,20 @@ It runs in any modern browser and is built phone-first. On a phone you can insta
 - **Android (Chrome):** tap **Install app** on the start screen, or use the browser menu and choose *Add to Home screen*.
 - **iPhone (Safari):** tap **Share**, then **Add to Home Screen**.
 
+## The app
+
+The game opens on a home screen with four tabs along the bottom:
+
+- **Home**: play against the bots, continue a game you left, or go to Play with friends.
+- **Tables**: every open table, hosting your own, and joining with a code. Your table lives here while you play.
+- **Profile**: your name, the double you play under, your record, recent games and badges.
+- **Settings**: music, volume, sound effects, vibration, light or dark theme, and how to play.
+
+The home button at the top of the table takes you back without ending the game. Your name, stats and settings stay on your device.
+
 ## Play with friends online
 
-Open https://commonfarrier.github.io/six-down/ on each phone and tap **Play with friends**. It works from anywhere, not just the same Wi-Fi, and needs no setup.
+Open https://commonfarrier.github.io/six-down/ on each phone and open the **Tables** tab. It works from anywhere, not just the same Wi-Fi, and needs no setup.
 
 1. One person types a name and taps **Host a table**. They get a four-letter code, a QR code and a **Share link** button.
 2. Friends scan the QR code, tap the shared link, pick the table from **Open tables**, or type the code.
@@ -30,11 +41,11 @@ Up to four people can play together, each on their own phone or laptop, as long 
    ```
 
    It prints an address like `http://192.168.1.20:8080/`; use the one that starts with `192.168.` or `10.`, which is your Wi-Fi. On Windows, if a firewall prompt appears, allow Node.js on **private networks**, or phones can't connect. If it says the port is reserved or in use, pick another one, for example `node server.js 8090`.
-2. The host opens that address, taps **Play with friends**, types a name and taps **Host a table**. The table gets a four-letter code and a QR code.
+2. The host opens that address, opens the **Tables** tab, types a name and taps **Host a table**. The table gets a four-letter code and a QR code.
 3. Everyone else joins on the same Wi-Fi, whichever way is easiest:
    - **Scan** the QR code on the host's screen with the phone camera.
    - **Tap the link** the host sends with **Share link** (WhatsApp, Messages, email, or copy it).
-   - **Pick it from Open tables**: open the address, tap **Play with friends**, and every table on the Wi-Fi is listed, live.
+   - **Pick it from Open tables**: open the address and the **Tables** tab, and every table on the Wi-Fi is listed, live.
    - **Type the code** under *or join with a code*.
 4. The host taps **Start with 2 bots** (or however many seats are still empty).
 

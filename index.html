@@ -55,10 +55,10 @@ body:has(#ov.low) .sndw,body:has(#ov[hidden]) .sndw{z-index:6}
 #snd label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-size:15px;cursor:pointer}
 #snd .rng{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;min-height:64px;border-block:1px solid var(--line)}
 #snd .rng span{font-size:13px;color:var(--mute)}
-#snd input[role=switch]{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
-#snd input[role=switch]::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
-#snd input[role=switch]:checked{background:var(--teal)}
-#snd input[role=switch]:checked::before{transform:translateX(18px)}
+input[role=switch]{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
+input[role=switch]::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
+input[role=switch]:checked{background:var(--teal)}
+input[role=switch]:checked::before{transform:translateX(18px)}
 #snd input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--teal)}
 
 main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14px max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-height:0}
@@ -318,6 +318,85 @@ body{max-width:520px;margin-inline:auto;overscroll-behavior:none;touch-action:ma
 #ov,#sp{left:0;right:0;max-width:520px;margin-inline:auto}
 .tools .tx{display:none}#bNew{width:44px;padding:0}#bNew .mob{display:block}
 .card .inst{margin-top:14px;font-size:14px}
+
+/* app shell: home, tables, profile and settings around the table */
+#shell{position:fixed;inset:0;left:0;right:0;max-width:520px;margin-inline:auto;z-index:4;background:var(--bg);display:grid;grid-template-rows:minmax(0,1fr) auto}
+#shell[hidden]{display:none}
+body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
+#scr{overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 28px max(20px,env(safe-area-inset-left,0px));-webkit-user-select:text;user-select:text}
+#scr>.pg{animation:pgIn .28s cubic-bezier(.16,1,.3,1)}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}}
+#scr p{margin:0 0 12px;max-width:62ch}
+#scr .sub{color:var(--mute);font-size:15px;margin-bottom:4px}
+#scr .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+#scr h2{font:800 clamp(38px,10vw,48px)/1.02 var(--disp);margin:0 0 10px}
+.sh{font:800 46px/1 var(--disp);letter-spacing:-.005em;margin:14px 0 8px}
+.lede{color:var(--mute)}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+#tabs button{appearance:none;background:none;border:0;margin:0;cursor:pointer;display:grid;justify-items:center;gap:2px;padding:8px 0 6px;font:600 12px/1.2 var(--body);color:var(--mute);position:relative;border-radius:10px;transition:color .15s}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+#tabs button[aria-current=page]{color:var(--ink)}
+#tabs button[aria-current=page] svg{stroke:var(--tealink);transform:translateY(-1px)}
+#tabs button:active svg{transform:scale(.9)}
+#tabs button:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+#tabs button.on::after{content:"";position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 2px var(--card)}
+.home{display:flex;flex-direction:column;gap:14px;min-height:100%}
+.me{appearance:none;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:6px 12px 6px 6px;margin:2px 0 0 -6px;border-radius:12px;align-self:flex-start;transition:background .15s}
+.me:hover{background:var(--card2)}
+.mt{display:block;width:20px;height:40px;flex:none}.mt svg{width:100%;height:100%;display:block}
+.me b{display:block;font-size:17px;line-height:1.25}.me small{display:block;color:var(--mute);font-size:13px}
+.hero{position:relative;flex:1 1 auto;min-height:250px;max-height:400px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 95% at 30% 25%,var(--felt1),var(--felt2));box-shadow:inset 0 0 0 1px #ffffff14,inset 0 10px 60px #00000055;color:var(--ivory);display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;padding:22px 22px 0}
+.stair{position:absolute;inset:0;pointer-events:none}
+.stair span{position:absolute;width:11.5%;aspect-ratio:1/2;left:calc(3.5% + var(--i)*13.4%);top:calc(164px + var(--i)*(100% - 200px)/6);transform:rotate(calc(-14deg + var(--i)*5deg));filter:drop-shadow(0 8px 10px #00000059)}
+.stair svg{width:100%;height:100%;display:block;overflow:visible}
+.hero.anim .stair span{animation:drop .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.1s + var(--i)*.075s)}
+@keyframes drop{from{opacity:0;transform:translateY(-48px) rotate(calc(-44deg + var(--i)*5deg))}}
+.logo{position:relative;font:800 clamp(62px,18vw,80px)/.9 var(--disp);white-space:nowrap;letter-spacing:-.01em;margin:0;text-shadow:0 3px 18px #0000004d}
+.hero p{position:relative;margin:10px 0 0!important;font-size:15px;line-height:1.4;color:#f6eedfd9;max-width:24ch}
+.cta{display:grid;gap:10px}
+.btn.big{min-height:62px;font-size:19px;border-radius:12px;flex-direction:column;gap:1px;line-height:1.15}
+.btn.big small{font-size:13px;font-weight:500;opacity:.78}
+.btn.wide{min-height:52px;border-radius:12px;width:100%;font-size:16px}
+.btn svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lk{appearance:none;background:none;border:0;font:600 15px/1.2 var(--body);color:var(--tealink);cursor:pointer;padding:10px 12px;border-radius:8px;align-self:center}
+.lk:hover{text-decoration:underline;text-underline-offset:3px}
+.who{display:flex;align-items:center;gap:12px;margin-top:14px;padding:8px 0;border-block:1px solid var(--line)}
+.who>span:nth-child(2){flex:1}
+.who .lk{padding:10px 4px}
+.pf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-top:6px}
+.pf .fld{margin:0}
+.ptile{display:block;width:44px;height:88px}.ptile svg{width:100%;height:100%;display:block}
+.tpick{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tpick button{appearance:none;background:none;border:0;cursor:pointer;width:44px;height:72px;display:grid;place-items:center;border-radius:10px;transition:background .15s,transform .15s}
+.tpick button:hover{background:var(--card2)}
+.tpick button:active{transform:scale(.94)}
+.tpick svg{width:24px;height:48px}
+.tpick button[aria-checked=true]{background:var(--card2);box-shadow:inset 0 0 0 2px var(--teal)}
+.lh small{font-weight:500;margin-left:auto}
+.glist{list-style:none;padding:0;margin:8px 0 0}
+.glist li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:58px;border-top:1px solid var(--line)}
+.glist li:last-child{border-bottom:1px solid var(--line)}
+.glist .pl{font:800 26px/1 var(--disp);color:var(--mute);text-align:center}
+.glist li.w .pl{color:var(--tealink)}
+.glist b{display:block;font-weight:600}.glist small{display:block;color:var(--mute);font-size:13px}
+.glist .tot{font:800 26px/1 var(--disp);font-variant-numeric:tabular-nums}
+.grp{background:var(--card);border-radius:14px;padding:0 16px;margin-top:8px;box-shadow:0 1px 2px #21130f0d}
+.grp>*{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}
+.grp>*+*{border-top:1px solid var(--line)}
+.grp label{cursor:pointer}
+.grp .rng{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:10px 0 6px}
+.grp .rng span{font-size:14px;color:var(--mute)}
+.grp input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--teal)}
+.rowb{appearance:none;background:none;border:0;margin:0;padding:0;font:inherit;color:inherit;cursor:pointer;width:100%;text-align:left}
+.rowb .chev{width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rowb.danger{color:light-dark(#b3261e,#ff8a75);font-weight:600}
+.grp .note{display:block;font-size:14px;color:var(--mute);padding:14px 0;margin:0!important}
+.seg{display:inline-grid;grid-auto-flow:column;background:var(--card2);border-radius:10px;padding:3px;gap:2px}
+.seg button{appearance:none;border:0;background:none;cursor:pointer;padding:8px 13px;border-radius:8px;font:600 14px/1 var(--body);color:var(--mute);transition:background .15s,color .15s}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0000002b}
+.ver{color:var(--mute);font-size:13px!important;margin-top:20px!important;text-align:center;max-width:none!important}
+::selection{background:#1ab3a54d}
+#scr::-webkit-scrollbar{width:0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -338,7 +417,7 @@ body{max-width:520px;margin-inline:auto;overscroll-behavior:none;touch-action:ma
     <label class="rng" for="optVol"><span>Music volume</span><input type="range" id="optVol" min="0" max="100" step="5"></label>
     <label class="sw" for="optSfx"><span>Sound effects</span><input type="checkbox" id="optSfx" role="switch"></label>
    </div></div>
-  <button class="btn" id="bNew" aria-label="New game"><span class="tx">New game</span><svg class="mob" viewBox="0 0 24 24" width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg></button>
+  <button class="btn ib" id="bHome" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></button>
  </div>
 </header>
 
@@ -358,6 +437,7 @@ body{max-width:520px;margin-inline:auto;overscroll-behavior:none;touch-action:ma
  <div id="act"></div>
 </footer>
 
+<div id="shell" hidden><div id="scr"></div><nav id="tabs" aria-label="Main"></nav></div>
 <div id="ov" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="ovT"></div></div>
 <div id="sp" hidden role="dialog" aria-modal="true" aria-labelledby="spT"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -386,6 +466,13 @@ const PIPS={0:[],1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],
 let store={games:0,wins:0,best:null,badges:{},mute:false,music:true,vol:.5};
 try{Object.assign(store,JSON.parse(localStorage.getItem('sixdown.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('sixdown.v1',JSON.stringify(store))}catch(e){}};
+const buzz=p=>{if(store.vib!==false&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+function applyTheme(){const t=store.theme,d=document.documentElement;if(t==='light'||t==='dark')d.dataset.theme=t;else delete d.dataset.theme}
+applyTheme();
+function recordGame(score,place,mp){
+ store.games++;if(place===1)store.wins++;if(store.best==null||score<store.best)store.best=score;
+ store.log=[{t:Date.now(),s:score,p:place,mp:!!mp},...(store.log||[])].slice(0,20);save();
+}
 
 /* sound */
 let ac=null;
@@ -407,7 +494,7 @@ function knockFx(p){
 }
 const sEnd=()=>{[523,659,784].forEach((f,i)=>tone(f,.35,'sine',.08,i*.1))};
 const sWin=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.5,'triangle',.09,i*.13));[784,1047].forEach(f=>tone(f,.9,'sine',.07,.55))};
-document.addEventListener('pointerdown',e=>{const a=au();if(a&&a.state==='suspended')a.resume();if(S&&S.phase!=='start'&&!e.target.closest('.sndw'))musicStart();if(!e.target.closest('.sndw'))$('#snd').hidden=true});
+document.addEventListener('pointerdown',e=>{const a=au();if(a&&a.state==='suspended')a.resume();if(S&&S.phase!=='start'&&VIEW.game&&!e.target.closest('.sndw'))musicStart();if(!e.target.closest('.sndw'))$('#snd').hidden=true});
 /* theme music: an original groove, generated live (Dm7 | G7 | Cmaj7 | A7) */
 const M={on:false,timer:null,bus:null,step:0,next:0,noise:null};
 const mtof=m=>440*2**((m-69)/12);
@@ -510,7 +597,7 @@ function log(m){S.log.unshift(m);S.log.length=Math.min(S.log.length,40);S.msg=m}
 function later(fn,ms){const g=gen;setTimeout(()=>{if(g===gen)fn()},ms)}
 
 function newGame(cfg){
- gen++;botFor=null;
+ gen++;botFor=null;VIEW.game=true;
  const players=blankPlayers();
  if(cfg)cfg.forEach((c,i)=>{const P=players[i];P.nick=c.name;if(i){P.name=c.name;P.remote=!!c.remote;P.away=!!c.away;P.joined=!!c.joined}});
  S={...demo(),phase:'intro',arms:[[],[],[],[]],players,msg:'',log:[],myPen:0,mp:!!cfg};
@@ -568,7 +655,7 @@ function play(p,ti,k){
  }
  sClack();fx({k:'play',p});
  log(msg);
- if(P.human&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
+ if(P.human)buzz(12)
  if(!P.hand.length){
   S.winner=p;
   S.fc=closed()?bonusOf(S.arms.map((_,j)=>endVal(j)),p):null;
@@ -606,7 +693,7 @@ function penalize(msg,p=0){
 function penFx(full){
  tq.unshift(`<span>${full}</span>`);toastNext();
  tone(140,.35,'sawtooth',.07);tone(98,.45,'square',.05,.12);
- if(navigator.vibrate)try{navigator.vibrate([40,60,40])}catch(e){}
+ buzz([40,60,40])
  const T=$('#table'),N=$('#pen');for(const el of [T,N]){el.classList.remove('hit','go');void el.offsetWidth}T.classList.add('hit');N.classList.add('go');
 }
 function knockAll(p){sKnock();knockFx(p);const T=$('#table');T.classList.remove('knock');void T.offsetWidth;T.classList.add('knock')}
@@ -631,7 +718,7 @@ function endRound(){
  if(S.r===6){
   S.phase='over';if(!S.myPen)unlock('sharp');
   const mn=Math.min(...S.players.map(p=>p.score)),won=me.score===mn;
-  store.games++;if(won)store.wins++;if(store.best===null||me.score<store.best)store.best=me.score;save();
+  recordGame(me.score,ranks()[0],S.mp);
   sWin();unlock('six');if(won){unlock('boss');if(S.lastAtHalf)unlock('back')}
  }else S.phase='round';
  render();
@@ -770,17 +857,18 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
 <li><b>Two Pair.</b> Go out with the four ends showing two matching pairs, like 6, 6, 2, 2, with both of those doubles already down, and everyone else's pips count <b>double</b> too.</li>
 <li><b>Lowest score wins.</b> The pips left in your hand are added to your score. After the 0-0 round, the lowest total takes the game.</li>
-</ol><div class="row"><button class="btn pri" data-a="closeRules">Back to the table</button></div>`}
+</ol><div class="row"><button class="btn pri" data-a="closeRules">${VIEW.game?'Back to the table':'Got it'}</button></div>`}
 function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd ${store.badges[b.id]?'got':''} ${S.earned.includes(b.id)&&store.badges[b.id]>Date.now()-6e5?'new':''}">${vTile(b.n,b.n)}<div><b>${b.name}</b>${b.d}</div></div>`).join('')}</div>`}
 function resultRows(showTiles){
  const r=ranks(),ord_=S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
  return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.x2&&showTiles?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
 function fcBanner(){if(!S.fc)return'';const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
 function ovHTML(){
- if(UI.v)return lobbyHTML();
- if(NET.mode==='guest'&&NET.hostAway&&S.mp)return `<h2 id="ovT">Waiting for the host</h2><p>${hostName()} lost their connection. The game carries on when they're back.</p><div class="row"><button class="btn" data-a="mpLeave">Leave table</button></div>`;
  if(S.rules)return rulesHTML();
- if(S.phase==='start')return `<h2 id="ovT">Six Down</h2>
+ if(!VIEW.game)return '';
+ if(NET.mode==='guest'&&NET.hostAway&&S.mp)return `<h2 id="ovT">Waiting for the host</h2><p>${hostName()} lost their connection. The game carries on when they're back.</p><div class="row"><button class="btn" data-a="mpLeave">Leave table</button></div>`;
+ if(S.phase==='start')return '';
+ if(false)return `<h2 id="ovT">Six Down</h2>
 <p>Dominoes for four, counting down from the double six to the double zero. Doubles unlock numbers. No hints: play on the wrong end and it costs you 12. Lowest score after seven rounds wins.</p>
 <p class="sub">You against Nana, Sipho and Dex.</p>
 ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>`:''}
@@ -796,12 +884,13 @@ ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal roun
 <div class="champ">${ws.map(i=>`<div class="cw"><svg class="crown" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 22 1 6l11 8L20 1l8 13 11-8-2 16z"/><rect x="3" y="21.5" width="34" height="4" rx="1.5"/><circle cx="1" cy="6" r="2.2"/><circle cx="20" cy="1.6" r="2.2"/><circle cx="39" cy="6" r="2.2"/></svg><span class="av" style="--c:${S.players[i].col}" aria-hidden="true">${S.players[i].name[0]}</span></div>`).join('')}</div>
 <h2 id="ovT" class="ct2">${title}</h2>${fcBanner()}
 <p class="wsc">Lowest total at the table: <b>${top}</b> points across seven rounds.${won?'':` You finished ${ord(r[0])} with ${me.score}.`}</p>${resultRows(false)}
-${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to start another game.</p><div class="row"><button class="btn" data-a="mpLeave">Leave table</button></div>`:`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>
+${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to start another game.</p><div class="row"><button class="btn" data-a="home">Home</button><button class="btn" data-a="mpLeave">Leave table</button></div>`:`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>
 ${badgeGrid()}
-<div class="row"><button class="btn pri" data-a="new">Play again</button>${NET.mode==='host'?'<button class="btn" data-a="mpLeave">Close table</button>':''}</div>`}`}
+<div class="row"><button class="btn pri" data-a="new">Play again</button><button class="btn" data-a="home">Home</button>${NET.mode==='host'?'<button class="btn ghost" data-a="mpLeave">Close table</button>':''}</div>`}`}
  return '';
 }
 function drawOv(){
+ drawShell();
  const h=ovHTML(),O=$('#ov');
  if(!h){O.hidden=true;lastOv='';O.dataset.v='';return}
  if(h===lastOv)return;
@@ -813,13 +902,10 @@ function drawOv(){
   C.scrollTop=keep.y;if(keep.f&&document.getElementById(keep.f))document.getElementById(keep.f).focus({preventScroll:true});
  }else{
   const b=O.querySelector('.pri');if(b)b.focus({preventScroll:true});
-  if(UI.v==='home'){const n=$('#fName');if(!n.value)n.focus();else if(UI.code)$('#fCode').focus()}
- }
- UI.codeSet=false;
- if(UI.v==='home')pollTables();
+  }
 }
 
-function render(){if(NET.mode==='host'&&S.mp)sync();drawTop();drawBoard();drawHand();drawOv()}
+function render(){if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawBoard();drawHand();drawOv()}
 
 /* events */
 /* drag a tile onto an end */
@@ -844,7 +930,7 @@ function dragStart(){
  Object.assign(g.style,{width:r.width+'px',height:r.height+'px'});document.body.appendChild(g);
  Object.assign(D,{g,w:r.width,h:r.height,r0:r,lx:D.x0,on:true});
  [...$('#hand').querySelectorAll('button')].forEach(x=>x.classList.toggle('sel',x===b));b.classList.add('lift');
- navigator.vibrate?.(8);
+ buzz(8);
 }
 function dragEnd(x,y,cancel){
  const d=D;D=null;if(!d||!d.on)return;eatClick=true;setTimeout(()=>eatClick=false,0);
@@ -879,9 +965,9 @@ $('#act').addEventListener('click',e=>{
 const pick=e=>{const s=e.target.closest('.slot');if(s&&S.sel!=null&&S.turn===0)tryPlay(S.sel,+s.dataset.k)};
 $('#board').addEventListener('click',pick);
 $('#board').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
-$('#ov').addEventListener('click',e=>{
- const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
- if(a==='new'){if(NET.mode==='guest')return;newGame(NET.mode==='host'?mpSeats():null);musicStart()}
+function onAct(e){
+ const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const el=e.target.closest('[data-a]');
+ if(a==='new'){if(NET.mode==='guest')return;S.rules=false;newGame(NET.mode==='host'&&S.mp?mpSeats():null);musicStart()}
  else if(a==='go')beginRound();
  else if(a==='next'){if(NET.mode!=='guest')nextRound()}
  else if(a==='mpOpen'){UI.v='home';UI.err='';render()}
@@ -892,23 +978,148 @@ $('#ov').addEventListener('click',e=>{
  else if(a==='mpCopy')mpCopy();
  else if(a==='mpStart')mpStart();
  else if(a==='mpLeave')mpLeave();
- else if(a==='mpBack'||a==='mpHome'){UI.v=null;UI.err='';render()}
+ else if(a==='mpBack'||a==='mpHome'){UI.v=VIEW.tab==='tables'?'home':null;UI.err='';render()}
  else if(a==='rules'){S.rules=true;render()}
  else if(a==='install'&&deferred){deferred.prompt();deferred.userChoice.finally(()=>{deferred=null;lastOv='';drawOv()})}
  else if(a==='closeRules'){S.rules=false;render()}
-});
+ else if(a==='tab')go(el.dataset.t);
+ else if(a==='home')go('home');
+ else if(a==='resume'){VIEW.game=true;render();if(S.phase==='play')musicStart()}
+ else if(a==='tile'){store.tile=+el.dataset.n;save();buzz(8);render()}
+ else if(a==='theme'){store.theme=el.dataset.v;save();applyTheme();render()}
+ else if(a==='resetData'){if(confirm("Reset your games, wins, best score, recent games and badges? This can't be undone.")){Object.assign(store,{games:0,wins:0,best:null,badges:{},log:[]});save();render()}}
+ else if(a==='mpLeaveAsk'){if(confirm(NET.mode==='host'?'Close this table? The game ends for everyone.':'Leave this table? A bot takes your seat.'))mpLeave()}
+}
+$('#ov').addEventListener('click',onAct);
+$('#shell').addEventListener('click',onAct);
 document.addEventListener('keydown',e=>{if(spOpen&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();return closeSplash()}if(e.key==='Escape'&&!$('#snd').hidden){$('#snd').hidden=true;$('#bSound').setAttribute('aria-expanded','false');$('#bSound').focus();return}if(e.key==='Escape'){if(S.rules){S.rules=false;render()}else if(S.sel!=null){S.sel=null;render()}}});
-$('#ov').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='fCode'||(e.target.id==='fName'&&$('#fCode').value))){e.preventDefault();mpJoin()}});
+$('#shell').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='fCode'||(e.target.id==='fName'&&$('#fCode').value))){e.preventDefault();mpJoin()}if(e.key==='Enter'&&e.target.id==='pName')e.target.blur()});
+$('#shell').addEventListener('change',e=>{
+ const t=e.target,id=t.id;
+ if(id==='sMusic'){store.music=t.checked;save();if(store.music&&VIEW.game)musicStart();else if(!store.music)musicStop()}
+ else if(id==='sSfx'){store.mute=!t.checked;save();if(!store.mute)sClack()}
+ else if(id==='sVib'){store.vib=t.checked;save();buzz(20)}
+ else if(id==='pName'){t.value=store.name||''}
+ else return;
+ drawTop();
+});
+$('#shell').addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='sVol'){store.vol=t.value/100;save();const a=ac;if(M.on&&a){const g=M.bus.gain;g.cancelScheduledValues(a.currentTime);g.setTargetAtTime(store.vol,a.currentTime,.05)}}
+ else if(t.id==='pName'){store.name=cleanName(t.value);save()}
+});
 $('#bRules').onclick=()=>{S.rules=true;render()};
 function syncSnd(){$('#optMusic').checked=store.music;$('#optSfx').checked=!store.mute;$('#optVol').value=Math.round(store.vol*100)}
 $('#bSound').onclick=()=>{const P=$('#snd');P.hidden=!P.hidden;$('#bSound').setAttribute('aria-expanded',String(!P.hidden));syncSnd();if(!P.hidden)$('#optMusic').focus()};
 $('#optMusic').onchange=e=>{store.music=e.target.checked;save();if(store.music)musicStart();else musicStop();drawTop()};
 $('#optSfx').onchange=e=>{store.mute=!e.target.checked;save();if(!store.mute)sClack();drawTop()};
 $('#optVol').oninput=e=>{store.vol=e.target.value/100;save();const a=ac;if(M.on&&a){const g=M.bus.gain;g.cancelScheduledValues(a.currentTime);g.setTargetAtTime(store.vol,a.currentTime,.05)}};
-$('#bNew').onclick=()=>{if(NET.mode!=='solo'){if(confirm(NET.mode==='host'?'Close this table? The game ends for everyone.':'Leave this table?'))mpLeave();return}if(S.phase==='play'||S.phase==='round'||S.phase==='intro'){S=demo();S.phase='start';gen++;lastOv='';spOpen=false;$('#sp').hidden=true;render()}else newGame()};
+$('#bHome').onclick=()=>go('home');
 
 const roB=new ResizeObserver(()=>{if(S)drawBoard()});roB.observe($('#board'));
 $('#logo').innerHTML=tileG({x:0,y:0,w:1,h:2,a:6,b:6});
+
+/* app shell: home screen and tabs around the table */
+const VIEW={tab:'home',game:false,first:true};
+let lastShell='';
+const cleanName=v=>String(v||'').replace(/[<>&"'`]/g,'').trim().slice(0,12);
+const myTile=()=>store.tile??6;
+const svgI=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const P_USERS='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 20a6.5 6.5 0 0 0-2.8-5.4"/>';
+const CHEV='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const TABS=[
+ ['home','Home','<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>'],
+ ['tables','Tables',P_USERS],
+ ['profile','Profile','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.3 18.5a6.4 6.4 0 0 1 11.4 0"/>'],
+ ['settings','Settings','<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>']];
+$('#tabs').innerHTML=TABS.map(([k,l,p])=>`<button data-a="tab" data-t="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${l}</span></button>`).join('');
+function go(t){
+ VIEW.tab=t;VIEW.game=false;S.rules=false;
+ if(t==='tables'&&NET.mode==='solo'&&!UI.v)UI.v='home';
+ if(t!=='tables'&&UI.v==='home'){UI.v=null;UI.err=''}
+ render();
+}
+const liveGame=()=>S&&['intro','play','round'].includes(S.phase);
+function when(t){
+ const d=new Date(t),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),k=Math.round((day(n)-day(d))/864e5);
+ return k===0?'Today':k===1?'Yesterday':d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+}
+function homeHTML(){
+ const g=store.games,mp=!!S.mp&&NET.mode!=='solo',live=liveGame()||(mp&&S.phase==='over'),t=myTile();
+ const rec=g?`${store.wins} ${store.wins===1?'win':'wins'} in ${g} ${g===1?'game':'games'}${store.best!=null?` · best ${store.best}`:''}`:'Tap to set up your profile';
+ const anim=VIEW.first?' anim':'';
+ const main=live?`<button class="btn pri big" data-a="resume">${mp?'Back to the table':'Continue game'}<small>${S.phase==='over'?'Final standings':`Round ${S.r+1} of 7`}${mp?' · with friends':''}</small></button>${mp?'':'<button class="btn wide" data-a="new">New game</button>'}`
+  :`<button class="btn pri big" data-a="new">Play<small>You against Nana, Sipho and Dex</small></button>`;
+ return `<div class="pg home">
+<button class="me" data-a="tab" data-t="profile"><span class="mt">${vTile(t,t,'dbl')}</span><span><b>${esc(store.name||'Player')}</b><small>${rec}</small></span></button>
+<div class="hero${anim}"><div class="stair" aria-hidden="true">${ROUNDS.map((n,i)=>`<span style="--i:${i}">${vTile(n,n,'dbl')}</span>`).join('')}</div>
+<h1 class="logo">Six Down</h1><p>Dominoes for four, double six down to double zero.</p></div>
+<div class="cta">${main}${mp?'':`<button class="btn wide" data-a="tab" data-t="tables">${svgI(P_USERS)}Play with friends</button>`}</div>
+<button class="lk" data-a="rules">How to play</button>
+</div>`;
+}
+function tablesScreen(){
+ if(S.mp&&NET.mode!=='solo'){
+  const host=NET.mode==='host';
+  return `<div class="pg"><h1 class="sh">Tables</h1><p class="lede">You're playing at ${host?'your':`${hostName()}'s`} table${S.phase==='over'?', and the game is over':`, round ${S.r+1} of 7`}.</p>
+<div class="row"><button class="btn pri" data-a="resume">Back to the table</button><button class="btn ghost" data-a="mpLeaveAsk">${host?'Close table':'Leave table'}</button></div></div>`;
+ }
+ if(!mpOK()&&NET.mode==='solo')return `<div class="pg"><h1 class="sh">Tables</h1><p class="lede">${location.protocol==='file:'?'Playing with friends needs the online version of the game, or node server.js on your Wi-Fi.':'Connecting to the game service…'}</p></div>`;
+ return `<div class="pg">${lobbyHTML().replace(/ id="ovT"/g,'')}</div>`;
+}
+function profileHTML(){
+ const t=myTile(),g=store.games,log=store.log||[],got=BADGES.filter(b=>store.badges[b.id]).length;
+ return `<div class="pg"><h1 class="sh">Profile</h1>
+<div class="pf"><span class="ptile">${vTile(t,t,'dbl')}</span><label class="fld"><span>Name</span><input id="pName" maxlength="12" autocomplete="nickname" enterkeyhint="done" placeholder="Your name" value="${esc(store.name||'')}"></label></div>
+<h3 class="lh">Your tile</h3>
+<div class="tpick" role="radiogroup" aria-label="Your tile">${ROUNDS.map(n=>`<button role="radio" aria-checked="${n===t}" aria-label="Double ${WORD[n]}" data-a="tile" data-n="${n}">${vTile(n,n,'dbl')}</button>`).join('')}</div>
+<h3 class="lh">Record</h3>
+<div class="stats"><div><b>${g}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${g?Math.round(store.wins/g*100)+'%':'–'}</b>Win rate</div><div><b>${store.best??'–'}</b>Best score</div></div>
+<h3 class="lh">Recent games</h3>
+${log.length?`<ol class="glist">${log.slice(0,8).map(x=>`<li class="${x.p===1?'w':''}"><span class="pl">${x.p}</span><span><b>${x.p===1?'Won':`${ord(x.p)} place`}</b><small>${when(x.t)} · ${x.mp?'with friends':'against bots'}</small></span><span class="tot">${x.s}</span></li>`).join('')}</ol>`
+ :`<p class="tnone">No games yet. Your results land here after each game's 0-0 round.</p>`}
+<h3 class="lh">Badges<small>${got} of ${BADGES.length}</small></h3>
+${badgeGrid()}
+</div>`;
+}
+function settingsHTML(){
+ const th=store.theme||'system';
+ return `<div class="pg"><h1 class="sh">Settings</h1>
+<h3 class="lh">Sound</h3>
+<div class="grp">
+<label for="sMusic"><span>Theme music</span><input type="checkbox" id="sMusic" role="switch" ${store.music?'checked':''}></label>
+<label class="rng" for="sVol"><span>Music volume</span><input type="range" id="sVol" min="0" max="100" step="5" value="${Math.round(store.vol*100)}"></label>
+<label for="sSfx"><span>Sound effects</span><input type="checkbox" id="sSfx" role="switch" ${store.mute?'':'checked'}></label>
+<label for="sVib"><span>Vibration</span><input type="checkbox" id="sVib" role="switch" ${store.vib===false?'':'checked'}></label>
+</div>
+<h3 class="lh">Appearance</h3>
+<div class="grp"><div><span id="thL">Theme</span><span class="seg" role="group" aria-labelledby="thL">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button data-a="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</span></div></div>
+<h3 class="lh">Help</h3>
+<div class="grp"><button class="rowb" data-a="rules"><span>How to play</span>${CHEV}</button>${deferred?`<button class="rowb" data-a="install"><span>Install the app</span>${CHEV}</button>`:''}${isIOS&&!standalone?'<p class="note">To install on iPhone, tap Share, then Add to Home Screen.</p>':''}</div>
+<h3 class="lh">Your data</h3>
+<div class="grp"><button class="rowb danger" data-a="resetData"><span>Reset stats and badges</span></button></div>
+<p class="ver">Your name, stats and settings stay on this device.</p>
+</div>`;
+}
+function drawShell(){
+ const sh=$('#shell'),vis=!VIEW.game;
+ if(sh.hidden===vis){sh.hidden=!vis;document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=vis);lastShell=''}
+ if(!vis)return;
+ for(const b of $('#tabs').children){if(b.dataset.t===VIEW.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.classList.toggle('on',b.dataset.t==='tables'&&NET.mode!=='solo')}
+ const html={home:homeHTML,tables:tablesScreen,profile:profileHTML,settings:settingsHTML}[VIEW.tab]();
+ if(html===lastShell)return;
+ const C=$('#scr'),same=C.dataset.t===VIEW.tab,keep={},f=document.activeElement?.id,y=C.scrollTop;
+ C.querySelectorAll('input[id]').forEach(i=>{if(i.type!=='checkbox'&&i.type!=='range')keep[i.id]=i.value});
+ lastShell=html;C.dataset.t=VIEW.tab;C.innerHTML=html;
+ if(same){
+  C.firstElementChild.style.animation='none';
+  for(const id in keep){const i=document.getElementById(id);if(i&&!(id==='fCode'&&UI.codeSet))i.value=keep[id]}
+  C.scrollTop=y;const fe=f&&document.getElementById(f);if(fe&&C.contains(fe))fe.focus({preventScroll:true});
+ }else C.scrollTop=0;
+ UI.codeSet=false;
+ if(VIEW.tab==='home')VIEW.first=false;
+ if(VIEW.tab==='tables'&&UI.v==='home')pollTables();
+}
 
 /* tiny MQTT 3.1.1 client over WebSocket: QoS 0, retained messages, last will, auto-reconnect */
 function mqttClient(url,opt,on){
@@ -1222,12 +1433,14 @@ function onState(m){
  const old=S,v=m.v,sameHand=old&&old.players&&JSON.stringify(old.players[0].hand)===JSON.stringify(v.players[0].hand);
  v.sel=old&&old.mp&&sameHand&&v.turn===0?old.sel:null;
  v.rules=!!(old&&old.mp&&old.rules);
+ if(v.mp&&!(old&&old.mp)){VIEW.game=true;VIEW.tab='tables'}
+ if(old&&old.mp&&old.phase!=='over'&&v.phase==='over'){const sc=v.players.map(p=>p.score);recordGame(sc[0],1+sc.filter(x=>x<sc[0]).length,true)}
  S=v;UI.v=null;
  if(spOpen&&S.phase!=='intro'){spOpen=false;const E=$('#sp');E.classList.add('out');setTimeout(()=>{if(!spOpen){E.hidden=true;E.innerHTML=''}},380)}
  render();
  for(const e of m.f||[]){
-  if(e.k==='deal')showSplash();
-  else if(e.k==='play'){sClack();if(e.p===0&&navigator.vibrate)try{navigator.vibrate(12)}catch(_){}}
+  if(e.k==='deal'){if(VIEW.game)showSplash()}
+  else if(e.k==='play'){sClack();if(e.p===0)buzz(12)}
   else if(e.k==='knock')knockAll(e.p);
   else if(e.k==='pen'&&e.p===0)penFx(e.msg);
   else if(e.k==='fc'&&S.fc){tq.unshift(fcToast());toastNext();later(sWin,350)}
@@ -1237,12 +1450,13 @@ function onState(m){
  saveSess();
 }
 function toSolo(){NET.es?.close();NET.es=null;CLOUD.close();NET.mode='solo';NET.hostAway=false;NET.sent={};NET.fx=[];saveSess();gen++;botFor=null;S=demo();spOpen=false;$('#sp').hidden=true;lastOv=''}
-function mpGone(kind){toSolo();UI.v='msg';UI.msg=kind;render()}
-async function mpLeave(){const room=NET.room,token=NET.token;if(online()){CLOUD.leave();toSolo();UI.v=null;render();return}toSolo();UI.v=null;render();try{await mpApi('leave',{room,token})}catch(e){}}
+function mpGone(kind){toSolo();UI.v='msg';UI.msg=kind;VIEW.game=false;VIEW.tab='tables';render()}
+async function mpLeave(){const room=NET.room,token=NET.token;VIEW.game=false;VIEW.tab='tables';if(online()){CLOUD.leave();toSolo();UI.v='home';render();return}toSolo();UI.v='home';render();try{await mpApi('leave',{room,token})}catch(e){}}
 function readName(){
- const n=($('#fName')?.value||'').replace(/[<>&"'`]/g,'').trim().slice(0,12);
+ const f=$('#fName'),n=cleanName(f?f.value:store.name);
  UI.code=($('#fCode')?.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
  if(!n){UI.err='Type your name first, so the others know who you are.';UI.errAt='name';lastOv='';render();$('#fName')?.focus();return''}
+ UI.errAt='';
  store.name=n;save();return n;
 }
 const netErr=()=>online()?'Could not reach the online relay. Check your internet connection and try again.':'Could not reach the game server. Check that it is still running on the host computer.';
@@ -1282,17 +1496,17 @@ function seatRows(){
 }
 function lobbyHTML(){
  const code=NET.room;
- if(UI.v==='home')return `<h2 id="ovT">Play with friends</h2>
-<p>Everyone plays on their own phone, ${online()?'wherever they are':'on this Wi-Fi'}. Bots play any empty seats.</p>
-<label class="fld"><span>Your name</span><input id="fName" maxlength="12" autocomplete="nickname" enterkeyhint="done" value="${esc(store.name||'')}"></label>
+ if(UI.v==='home')return `<h1 class="sh" id="ovT">Tables</h1>
+<p class="lede">Play with friends ${online()?'wherever they are':'on this Wi-Fi'}, each on their own phone. Bots take any empty seats.</p>
+${store.name&&UI.errAt!=='name'?`<div class="who"><span class="mt">${vTile(myTile(),myTile(),'dbl')}</span><span>Playing as <b>${esc(store.name)}</b></span><button class="lk" data-a="tab" data-t="profile">Change</button></div>`
+:`<label class="fld"><span>Your name</span><input id="fName" maxlength="12" autocomplete="nickname" enterkeyhint="done" value="${esc(store.name||'')}"></label>`}
 ${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
 <h3 class="lh"><span class="live" aria-hidden="true"></span>Open tables</h3>
 <div aria-live="polite">${tablesHTML()}</div>
 <div class="row"><button class="btn pri" data-a="mpHost">Host a table</button></div>
 <div class="or"><span>or join with a code</span></div>
 <div class="jn"><label class="fld"><span>Table code</span><input id="fCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" value="${esc(UI.code)}"></label><button class="btn" data-a="mpJoin">Join table</button></div>
-${UI.err&&UI.errAt!=='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
-<div class="row"><button class="btn ghost" data-a="mpBack">Back</button></div>`;
+${UI.err&&UI.errAt!=='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}`;
  if(UI.v==='host'){const L=NET.lobby?.seats||[],n=L.filter(Boolean).length,b=4-n;
   return `<p class="sub">You're hosting</p><h2 id="ovT">Table <span class="code">${code}</span></h2>
 <div class="inv">${qrSVG(joinLink())}<div><p class="join">Friends ${online()?'':'on this Wi-Fi '}scan the code, or open <b class="url">${esc(joinBase().replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and pick your table.</p><button class="btn sm" data-a="mpShare">${ICON_SHARE}Share link</button></div></div>
@@ -1304,7 +1518,7 @@ ${seatRows()}
 <p class="join">${NET.lobby?.started?`Taking your seat. You play on with the bot's tiles and score.`:`Waiting for ${esc(h)} to start the game.`}</p>${seatRows()}
 <div class="row"><button class="btn ghost" data-a="mpLeave">Leave table</button></div>`}
  const t={closed:['Table closed','The host closed the table. You can host your own or join another.'],lost:['Lost the table',online()?'That table is no longer open. The host may have closed their game.':'The connection to the table dropped and could not come back. The game server may have stopped.']}[UI.msg]||['Table closed',''];
- return `<h2 id="ovT">${t[0]}</h2><p>${t[1]}</p><div class="row"><button class="btn pri" data-a="mpHome">Back to start</button></div>`;
+ return `<h2 id="ovT">${t[0]}</h2><p>${t[1]}</p><div class="row"><button class="btn pri" data-a="mpHome">See open tables</button></div>`;
 }
 /* the address phones should use: the one this page came from, unless that's this computer only */
 function joinBase(){
@@ -1425,19 +1639,20 @@ function start(data){
  if(sess&&sess.token){
   Object.assign(NET,sess);if(NET.via==='cloud'){NET.cloud=true;if(sess.croom)CLOUD.room=sess.croom}
   let saved=null;try{saved=NET.mode==='host'?JSON.parse(sessionStorage.getItem(SK+'S')||'null'):null}catch(e){}
-  if(saved){S=saved;connect();render();if(S.phase==='intro')showSplash();if(S.phase==='play')step()}
+  VIEW.tab='tables';
+  if(saved){S=saved;VIEW.game=S.phase!=='start';connect();render();if(S.phase==='intro')showSplash();if(S.phase==='play')step()}
   else{S=demo();UI.v=NET.mode;connect();render()}
   return;
  }
  S=(data&&data.players&&data.arms)?data:demo();
- S.rules=false;render();
+ S.rules=false;VIEW.game=S.phase!=='start';render();
  if(S.phase==='intro')showSplash();
  if(S.phase==='play')step();
 }
 /* served by server.js: play over this Wi-Fi. Anywhere else (GitHub Pages): play online through the relay */
 function mpReady(){
  const q=new URLSearchParams(location.search).get('join');
- if(q&&NET.mode==='solo'&&!UI.v){UI.v='home';UI.code=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);UI.codeSet=true}
+ if(q&&NET.mode==='solo'&&(!UI.v||UI.v==='home')){UI.v='home';VIEW.tab='tables';VIEW.game=false;UI.code=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);UI.codeSet=true}
  lastOv='';if(S)render();
 }
 function goOnline(){if(typeof WebSocket==='undefined'||location.protocol==='file:')return;NET.cloud=true;if(NET.mode==='solo')NET.via='cloud';mpReady()}
@@ -1445,7 +1660,7 @@ fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
  if(!j||!j.ok)return goOnline();
  NET.lan=true;NET.urls=j.urls||[];if(NET.mode==='solo')NET.via='lan';mpReady();
 }).catch(goOnline);
-if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI};
+if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
