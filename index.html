@@ -287,6 +287,8 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 .fcb.two{gap:8px}.fcb.two>div{margin-left:6px}
 .fcb b{display:block;font:800 22px/1.1 var(--disp);letter-spacing:.01em;color:#6b4a1a;line-height:1.1;margin-bottom:2px}
 .fcb div{font-size:14px;line-height:1.4}
+.fcb .kico{width:30px;height:30px;color:#6b4a1a}
+#toast .kico{width:22px;height:22px}
 .rr .tot{font:800 28px/1 var(--disp);font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
 .rr.me .nm{color:var(--tealink)}
 .sc.pv{color:var(--mute)}
@@ -894,7 +896,7 @@ function deal(){VIEW.allB=false;
  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
  S.players.forEach((p,i)=>{p.hand=d.slice(i*7,i*7+7).sort((x,y)=>x[0]-y[0]||x[1]-y[1])});
  S.C=ROUNDS[S.r];S.arms=[[],[],[],[]];S.opened=Array(7).fill(false);S.opened[S.C]=true;
- S.passes=0;S.sel=null;S.last=null;S.fc=null;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>p.pen=0);
+ S.passes=0;S.sel=null;S.last=null;S.fc=null;S.block=false;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>p.pen=0);
  const h=S.players.findIndex(p=>p.hand.some(t=>t[0]===S.C&&t[1]===S.C));
  const P=S.players[h];P.hand.splice(P.hand.findIndex(t=>t[0]===S.C&&t[1]===S.C),1);
  S.opener=h;S.turn=(h+1)%4;S.phase='intro';
@@ -958,6 +960,7 @@ function play(p,ti,k){
  }
  S.turn=(S.turn+1)%4;step();
 }
+function blockToast(){return `<svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg><span class="fct"><b>Blocked.</b> Nobody can play. Fewest pips left wins, and everyone else's pips count double.</span>`}
 function fcToast(){const {kind,v,w}=S.fc,circle=kind==='circle';return `${vTile(v,v,'dbl')}${circle?'':vTile(w,w,'dbl')}<span class="fct"><b>${circle?'Full Circle':'Two Pair'}.</b> ${circle?`Every end shows ${NUMW(v)}`:`Two ${NUM[v]}, two ${NUM[w]}`}. Pips count double.</span>`}
 function tryPlay(ti,k,p=0){
  if(S.tut&&!p)return tutPlay(ti,k);
@@ -996,12 +999,12 @@ function whyWrong(t,k){
 }
 function pass(p){
  S.passes++;log(`${who(p)} knocked.`);fx({k:'knock',p});knockAll(p);
- if(S.passes>=4){S.winner=null;render();return later(endRound,700)}
+ if(S.passes>=4){S.winner=null;S.block=true;log(`Blocked! Nobody can play. The fewest pips left wins the round, and everyone else's pips count double.`);tq.unshift(blockToast());toastNext();fx({k:'block'});render();return later(endRound,2200)}
  S.turn=(S.turn+1)%4;step();
 }
 function endRound(){
- const me=S.players[0];
- S.players.forEach((p,i)=>{const raw=pipsOf(p.hand),x2=!!S.fc&&i!==S.fc.p&&raw>0,n=x2?raw*2:raw;p.raw=raw;p.x2=x2;p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n);
+ const me=S.players[0],bw=S.block?roundWinners():null;
+ S.players.forEach((p,i)=>{const raw=pipsOf(p.hand),x2=raw>0&&((!!S.fc&&i!==S.fc.p)||(!!bw&&!bw.includes(i))),n=x2?raw*2:raw;p.raw=raw;p.x2=x2;p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n);
   p.rs=p.rs||[];const before=p.rs.reduce((a,b)=>a+(b||0),0);p.rs.push(p.score-before)});
  if(S.winner===0)unlock('clean');
  else if(me.last<=3)unlock('light');
@@ -1202,6 +1205,7 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>No hints.</b> Drag a tile onto the end you want, or tap the tile and then the end. Put it on an end that can't take it and you get <b>+12 penalty points</b>. The tile stays in your hand.</li>
 <li><b>If you can play, you must.</b> Press Knock only when nothing fits; that's free. Knock while holding a tile that fits, or put a tile on the wrong end, and it's +12. Your turn is never skipped: after a mistake the tiles that fit glow gold until you play one.</li>
 <li><b>End of a round.</b> The round ends when someone plays their last tile, or when everyone knocks in a row.</li>
+<li><b>Blocked.</b> If everyone knocks in a row, nobody can play. Whoever has the fewest pips left wins the round, and everyone else's pips count <b>double</b>.</li>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
 <li><b>Two Pair.</b> Go out with the four ends showing two matching pairs, like 6, 6, 2, 2, with both of those doubles already down, and everyone else's pips count <b>double</b> too.</li>
 <li><b>Lowest score wins.</b> The pips left in your hand are added to your score. After the 0-0 round, the lowest total takes the game.</li>
@@ -1225,7 +1229,8 @@ ${S.circ?`<p class="climb">${S.circ.b<S.circ.a?`Circuit standings: up from ${ord
 ${S.newAch?.length?`<ul class="newach" aria-label="Achievements earned">${S.newAch.map(id=>{const a=ACH.find(x=>x.id===id);return `<li>${vTile(a.n,a.n,'dbl')}Achievement: ${a.name}</li>`}).join('')}</ul>`:''}${resultRows()}
 <div class="row">${next}<button class="btn" data-a="home">Home</button></div>`;
 }
-function fcBanner(){if(!S.fc)return'';const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
+function blockBanner(){if(!S.block)return'';const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),who=nm.length===1?`${nm[0]} had`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied on`;return `<div class="fcb blk"><svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg><div><b>Blocked</b>Nobody could play. ${who} the fewest pips left, so everyone else's pips count double this round.</div></div>`}
+function fcBanner(){if(!S.fc)return blockBanner();const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
 function ovHTML(){
  if(S.rules)return rulesHTML();
  if(!VIEW.game)return '';
@@ -1237,13 +1242,13 @@ function ovHTML(){
 ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>`:''}
 <div class="row"><button class="btn pri" data-a="new">Deal me in</button>${mpOK()?'<button class="btn" data-a="mpOpen">Play with friends</button>':''}<button class="btn" data-a="rules">How to play</button>${deferred?'<button class="btn" data-a="install">Install app</button>':''}</div>${isIOS&&!standalone?'<p class="sub inst">Play it like an app: tap Share, then Add to Home Screen.</p>':''}`;
  if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of ${LEN()} · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
-${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}Pips left in your hand go on your score, plus any penalties.${S.mp?" Everyone else's scores stay private.":''}</p>${resultRows()}
+${fcBanner()}<p>Pips left in your hand go on your score, plus any penalties.${S.mp?" Everyone else's scores stay private.":''}</p>${resultRows()}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal round ${S.r+2}.</p>`:`<div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}`}
  if(S.phase==='over'&&S.tut)return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${S.players.map(p=>p.col)[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>
 <h2 id="ovT">You're ready</h2>
 <p>A real game is seven rounds like that one, opening on the 6-6, then the 5-5, all the way down to the 0-0.</p>
 <ul class="recap"><li>Fill the four sides of the centre double first.</li><li>A number opens when its double goes down.</li><li>A tile on the wrong end costs 12, and so does knocking when a tile fits.</li><li>Pips left in your hand go on your score. Lowest total after seven rounds wins.</li></ul>
-<p class="sub">Going out with matching ends doubles everyone else's pips. How to play has the details.</p>
+<p class="sub">Going out with matching ends, or a blocked table, doubles everyone else's pips. How to play has the details.</p>
 <div class="row"><button class="btn pri" data-a="new">Play my first game</button><button class="btn" data-a="home">Home</button></div>`;
  if(S.phase==='over'&&S.story!=null)return storyOverHTML();
  if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=gameWinners(),won=ws.includes(0),nm=ws.map(i=>i===0?'You':S.players[i].name);
@@ -1994,6 +1999,7 @@ function onState(m){
   else if(e.k==='knock')knockAll(e.p);
   else if(e.k==='pen'&&e.p===0)penFx(e.msg);
   else if(e.k==='fc'&&S.fc){tq.unshift(fcToast());toastNext();later(sWin,350)}
+  else if(e.k==='block'){tq.unshift(blockToast());toastNext()}
   else if(e.k==='end')sEnd();
   else if(e.k==='over'){sEnd();sWin()}
  }
