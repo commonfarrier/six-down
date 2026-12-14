@@ -166,8 +166,17 @@ aside{display:flex;flex-direction:column;gap:14px;min-height:0}
 .bulb.lit .fl{stroke:#fffbe8}
 .bulb.lit::before{opacity:1;animation:glow 1.6s ease-in-out infinite}
 .rack{display:flex;justify-content:center;align-items:flex-end;gap:14px}
-#myBulb{width:30px;height:40px;flex:none;margin-bottom:6px}
-#myBulb .gl{fill:#ffffff12}#myBulb .bs{fill:#f3e9e388}
+.yt{flex:none;align-self:stretch;margin-top:10px;width:36px;display:grid;place-content:center;justify-items:center;gap:2px;border-radius:7px;border:1.5px dashed #f3e9e333;color:#f3e9e35c;font:800 12px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;transition:color .2s,border-color .2s}
+.yt b{display:block;font-weight:800}
+.yt.on{border:1.5px solid #7ce8dd;color:#06231f;background:var(--teal);animation:ytFlash .9s ease-in-out infinite alternate}
+@keyframes ytFlash{from{background:#1ab3a5;box-shadow:0 0 0 0 #1ab3a500}to{background:#7ce8dd;box-shadow:0 0 22px 5px #1ab3a5b3}}
+#hand button.insL::after,#hand button.insR::after{content:"";position:absolute;top:6%;bottom:0;width:3px;border-radius:2px;background:var(--teal);box-shadow:0 0 10px #1ab3a5}
+#hand button.insL::after{left:-5px}#hand button.insR::after{right:-5px}
+#hand.mix button{animation:mixIn .32s cubic-bezier(.2,.8,.25,1) both}
+#hand.mix button:nth-child(2n){animation-delay:.04s}#hand.mix button:nth-child(3n){animation-delay:.08s}
+@keyframes mixIn{from{opacity:.2;transform:translateY(10px)}}
+#act .shuf{padding-inline:12px}
+@media(max-width:400px){#act .shuf .tx{display:none}#act .shuf{width:44px;padding:0;justify-content:center}}
 
 .kico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .kfx{position:fixed;z-index:9;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--ivory);color:var(--pip);display:grid;place-items:center;pointer-events:none;box-shadow:0 0 0 2px #17110e22,0 8px 20px #0005;animation:kfx 1.15s cubic-bezier(.2,.8,.25,1) forwards}
@@ -200,7 +209,7 @@ aside{display:flex;flex-direction:column;gap:14px;min-height:0}
 
 footer{position:relative;background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-bottom,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-shadow:inset 0 1px 0 #ffffff12}
 #hand{display:flex;justify-content:flex-start;align-items:flex-end;gap:6px;min-height:96px;padding-top:10px}
-#hand button{all:unset;box-sizing:border-box;width:clamp(36px,calc((min(100vw,520px) - 120px)/7),54px);aspect-ratio:1/2;cursor:pointer;border-radius:7px;transition:transform .18s cubic-bezier(.2,.8,.25,1),opacity .2s;position:relative}
+#hand button{all:unset;box-sizing:border-box;width:clamp(36px,calc((min(100vw,520px) - 134px)/7),54px);aspect-ratio:1/2;cursor:pointer;border-radius:7px;transition:transform .18s cubic-bezier(.2,.8,.25,1),opacity .2s;position:relative}
 #hand button svg{width:100%;height:100%;display:block;overflow:visible}
 #hand button.no{opacity:.4;cursor:default}
 #hand button.hint{transform:translateY(-6px)}
@@ -606,7 +615,7 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 </main>
 
 <footer>
- <div class="rack"><span class="bulb" id="myBulb" style="--c:#35c46a" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span><div id="hand" aria-label="Your hand"></div></div>
+ <div class="rack"><span id="myTurn" class="yt" aria-hidden="true"><b>Wait</b></span><div id="hand" aria-label="Your hand"></div></div>
  <div id="clock" hidden aria-hidden="true"></div>
  <div id="act"></div>
 </footer>
@@ -766,7 +775,7 @@ function knockHit(a,t){
 }
 const sKnock=()=>{const a=au();if(!a||store.mute)return;try{mBus();const t=a.currentTime+.01;knockHit(a,t);knockHit(a,t+.17)}catch(e){}};
 function knockFx(p){
- const el=p===0?$('#myBulb'):$('#seats').children[p]?.querySelector('.bulb');if(!el)return;
+ const el=p===0?$('#myTurn'):$('#seats').children[p]?.querySelector('.bulb');if(!el)return;
  const r=el.getBoundingClientRect(),d=document.createElement('div');d.className='kfx';d.setAttribute('aria-hidden','true');
  d.innerHTML=`<svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg>`;d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1200);
 }
@@ -1261,17 +1270,30 @@ function drawBoard(){
 }
 
 /* hand */
+const tkey=t=>t[0]+'-'+t[1];
+function handOrder(){
+ const keys=S.players[0].hand.map(tkey),o=(UI.order||[]).filter(k=>keys.includes(k));
+ keys.forEach(k=>{if(!o.includes(k))o.push(k)});UI.order=o;
+ return o.map(k=>keys.indexOf(k));
+}
+function shuffleHand(){
+ const o=handOrder().map(i=>tkey(S.players[0].hand[i]));
+ for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+ UI.order=o;drawHand();const H=$('#hand');H.classList.remove('mix');void H.offsetWidth;H.classList.add('mix');sClack();
+}
+const SHUF='<svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>';
 function drawHand(){
  const me=S.players[0],mine=S.phase==='play'&&S.turn===0,moves=mine&&S.hint?legal(0):[];
  const H=$('#hand');
  if(!me.hand.length){H.innerHTML=`<p>${S.phase==='start'?'Your seven tiles land here.':'Hand empty.'}</p>`}
- else H.innerHTML=me.hand.map((t,i)=>`<button data-i="${i}" class="${S.sel===i?'sel':''} ${mine&&S.hint&&moves.some(m=>m.t===i)?'hint':''}" aria-label="${tstr(t)}${t[0]===t[1]?', double':''}${mine&&S.hint&&moves.some(m=>m.t===i)?', fits':''}"${S.sel===i?' aria-pressed="true"':''}${mine?'':' tabindex="-1"'}>${vTile(t[0],t[1],t[0]===t[1]?'dbl':'')}</button>`).join('');
- $('#myBulb').classList.toggle('lit',mine);
+ else H.innerHTML=handOrder().map(i=>[me.hand[i],i]).map(([t,i])=>`<button data-i="${i}" class="${S.sel===i?'sel':''} ${mine&&S.hint&&moves.some(m=>m.t===i)?'hint':''}" aria-label="${tstr(t)}${t[0]===t[1]?', double':''}${mine&&S.hint&&moves.some(m=>m.t===i)?', fits':''}"${S.sel===i?' aria-pressed="true"':''}${mine?'':' tabindex="-1"'}>${vTile(t[0],t[1],t[0]===t[1]?'dbl':'')}</button>`).join('');
+ const Y=$('#myTurn'),yt=mine?'<b>Your</b><b>turn</b>':'<b>Wait</b>';if(Y.dataset.h!==yt){Y.dataset.h=yt;Y.innerHTML=yt}Y.classList.toggle('on',mine);
  const A=$('#act');let a='';
  if(mine){
   if(S.sel!=null)a=`<span class="dh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Drop ${tstr(me.hand[S.sel])} on an end, or tap one</span><button class="btn" id="bCancel">Cancel</button>${timedSeat(0)?'<span id="secs" class="secs" aria-hidden="true"></span>':''}`;
   else a=`<button class="btn" id="bPass"><svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg>Knock</button>${timedSeat(0)?'<span id="secs" class="secs" aria-hidden="true"></span>':''}`;
  }else if(S.phase==='start')a='<span>Deal in to get your tiles.</span>';
+ if(S.phase==='play'&&!S.tut&&me.hand.length>1&&S.sel==null)a+=`<button class="btn shuf" id="bShuf" aria-label="Shuffle your tiles">${SHUF}<span class="tx">Shuffle</span></button>`;
  if(A.dataset.h!==a){A.innerHTML=a;A.dataset.h=a}
  $('#bPass')?.classList.toggle('cue',!!(S.tut&&S.tut.i===3&&!S.tut.busy&&mine));
 }
@@ -1499,12 +1521,21 @@ function overSlot(x,y){
 function dragMove(x,y){
  const g=D.g,lift=D.touch?D.h*.75:D.h*.5;
  g.style.transform=`translate(${x-D.w/2}px,${y-lift}px) rotate(${Math.max(-8,Math.min(8,(x-D.lx)*.6))}deg) scale(1.12)`;D.lx=x+(D.lx-x)*.7;
- const o=overSlot(x,y-lift+D.h/2);
+ handIns(x,y);
+ const o=D.ins!=null?null:overSlot(x,y-lift+D.h/2);
  if(o!==D.over){D.over?.el.classList.remove('over');o?.el.classList.add('over');D.over=o;if(o)tone(330+o.k*40,.05,'sine',.03)}
+}
+/* where a tile dragged over your hand would land: before the tile under the pointer, or at the end */
+function handIns(x,y){
+ const H=$('#hand'),r=H.getBoundingClientRect(),bs=[...H.querySelectorAll('button[data-i]')];
+ bs.forEach(b=>b.classList.remove('insL','insR'));D.ins=null;
+ if(y<r.top-30||y>r.bottom+20||x<r.left-30||x>r.right+30)return;
+ let k=bs.findIndex(b=>{const q=b.getBoundingClientRect();return x<q.left+q.width/2});if(k<0)k=bs.length;
+ D.ins=k;if(k<bs.length)bs[k].classList.add('insL');else bs[bs.length-1]?.classList.add('insR');
 }
 function dragStart(){
  const b=D.btn,r=b.getBoundingClientRect();
- S.sel=D.i;drawBoard();D.slots=dragTargets();
+ D.mine=S.turn===0&&!S.tut;if(D.mine){S.sel=D.i;drawBoard()}D.slots=D.mine?dragTargets():[];
  const g=document.createElement('div');g.id='drag';{const t=S.players[0].hand[D.i];g.innerHTML=vTile(t[0],t[1],t[0]===t[1]?'dbl':'')}
  Object.assign(g.style,{width:r.width+'px',height:r.height+'px'});document.body.appendChild(g);
  Object.assign(D,{g,w:r.width,h:r.height,r0:r,lx:D.x0,on:true});
@@ -1513,6 +1544,11 @@ function dragStart(){
 }
 function dragEnd(x,y,cancel){
  const d=D;D=null;if(!d||!d.on)return;eatClick=true;setTimeout(()=>eatClick=false,0);
+ $('#hand').querySelectorAll('.insL,.insR').forEach(b=>b.classList.remove('insL','insR'));
+ if(!cancel&&d.ins!=null){
+  const o=handOrder().map(i=>tkey(S.players[0].hand[i])),key=o[handOrder().indexOf(d.i)],from=o.indexOf(key);
+  o.splice(from,1);o.splice(d.ins>from?d.ins-1:d.ins,0,key);UI.order=o;d.g.remove();S.sel=null;sClack();return render();
+ }
  const k=!cancel&&d.over?d.over.k:null;
  if(k!=null&&S.turn===0&&S.phase==='play'){d.g.remove();return tryPlay(d.i,k)}
  d.over?.el.classList.remove('over');
@@ -1520,12 +1556,12 @@ function dragEnd(x,y,cancel){
  setTimeout(()=>{d.g.remove();S.sel=null;render()},230);
 }
 $('#hand').addEventListener('pointerdown',e=>{
- const b=e.target.closest('button[data-i]');if(!b||S.phase!=='play'||S.turn!==0||D||e.button>0)return;
+ const b=e.target.closest('button[data-i]');if(!b||S.phase!=='play'||D||e.button>0)return;
  D={btn:b,i:+b.dataset.i,x0:e.clientX,y0:e.clientY,id:e.pointerId,on:false,touch:e.pointerType!=='mouse'};
 });
 addEventListener('pointermove',e=>{
  if(!D||e.pointerId!==D.id)return;
- if(!D.on){if(Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<7)return;if(S.turn!==0||S.phase!=='play'){D=null;return}dragStart()}
+ if(!D.on){if(Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<7)return;if(S.phase!=='play'){D=null;return}dragStart()}
  e.preventDefault();dragMove(e.clientX,e.clientY);
 },{passive:false});
 addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id){if(D.on)dragEnd(e.clientX,e.clientY,false);else D=null}});
@@ -1538,6 +1574,7 @@ $('#hand').addEventListener('click',e=>{
 $('#act').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='bPass')return knock();
+ if(b.id==='bShuf')return shuffleHand();
  if(b.id==='bCancel'){S.sel=null;return render()}
  if(b.dataset.k!=null&&S.sel!=null)tryPlay(S.sel,+b.dataset.k);
 });
