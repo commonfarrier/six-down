@@ -34,6 +34,16 @@ const TYPES = {
 /** @type {Map<string, {code:string, seats:(null|{name:string,token:string,conn:any,last?:number})[], host:number, ep:number, started:boolean, touched:number, r?:number, over?:boolean}>} */
 const rooms = new Map();
 
+// Tournaments: small keyed records everyone in one can read, saved to disk so they outlast a restart.
+// The first device to write a key owns it, so only the organiser can change the rules and game list,
+// and only a player can change their own entry and results.
+const KV_FILE = path.join(ROOT, '.tournaments.json');
+let kv = {};
+try { kv = JSON.parse(fs.readFileSync(KV_FILE, 'utf8')); } catch {}
+let kvTimer = null;
+const kvSave = () => { clearTimeout(kvTimer); kvTimer = setTimeout(() => fs.writeFile(KV_FILE, JSON.stringify(kv), () => {}), 400); };
+const KV_NS = /^[A-Z0-9]{5}$/, KV_KEY = /^[a-z](\/[A-Za-z0-9]{1,24}){1,2}$|^def$/;
+
 function lanUrls() {
   const out = [];
   for (const list of Object.values(os.networkInterfaces())) {
@@ -109,6 +119,13 @@ async function api(req, res, url) {
     return send(res, 200, { tables });
   }
 
+  if (route === 'kv' && req.method === 'GET') {
+    const ns = kv[(url.searchParams.get('ns') || '').toUpperCase()] || {};
+    const items = {};
+    for (const k in ns) items[k] = ns[k].v;
+    return send(res, 200, { items });
+  }
+
   if (route === 'events' && req.method === 'GET') {
     const room = rooms.get((url.searchParams.get('room') || '').toUpperCase());
     const i = findSeat(room, url.searchParams.get('token'));
@@ -144,6 +161,19 @@ async function api(req, res, url) {
     const token = crypto.randomUUID();
     rooms.set(code, { code, seats: [{ name, token, conn: null, last: Date.now() }, null, null, null], host: 0, ep: 0, started: false, touched: Date.now() });
     return send(res, 200, { room: code, seat: 0, token });
+  }
+
+  if (route === 'kv') {
+    const ns = String(body.ns || '').toUpperCase(), key = String(body.key || ''), tok = String(body.tok || '');
+    if (!KV_NS.test(ns) || !KV_KEY.test(key) || tok.length < 16) return send(res, 400, { error: 'bad' });
+    const val = body.val == null ? null : body.val;
+    if (val != null && JSON.stringify(val).length > 30000) return send(res, 413, { error: 'big' });
+    if (!kv[ns] && Object.keys(kv).length >= 500) return send(res, 507, { error: 'full' });
+    const box = kv[ns] || (kv[ns] = {}), cur = box[key];
+    if (cur && cur.o !== tok) return send(res, 403, { error: 'owner' });
+    if (val == null) delete box[key]; else box[key] = { v: val, o: tok };
+    kvSave();
+    return send(res, 200, { ok: true });
   }
 
   const room = rooms.get(String(body.room || '').toUpperCase().trim());

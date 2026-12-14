@@ -85,6 +85,16 @@ Opened from `node server.js`, the game uses that server and stays on your Wi-Fi.
 
 No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.
 
+## Tournaments
+
+Run a league for any number of players under **Tables → Start a tournament**. Give it a name, choose how many games each player plays (or no limit), and whether it ends when you end it or at a set date and time. Friends join with the 5-character code or the invite link, and go into the pool.
+
+As organiser you set up the games: **Draw random tables** shuffles everyone who is free into tables of up to four, and **Schedule a game** puts chosen players together, with an optional date and time. Each player sees their next game; the first to tap **Play now** hosts the table and the others join it, with bots filling empty seats.
+
+Every finished game scores 3 points for 1st, 2 for 2nd and 1 for 3rd. The standings rank players by points, then wins, then lower average score, with trophies for the top three and a champion once it ends. With a game limit, only each player's first games up to that limit count.
+
+On Wi-Fi the tournament is saved by `server.js` in `.tournaments.json`, so it survives a restart. Online it's kept on the public relay, so it carries on while the organiser is away.
+
 ## Joining a game in progress
 
 The Tables tab lists every live table: the host's name, how many people are seated, which round it's on

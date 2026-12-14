@@ -81,6 +81,60 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #zoom .zm{position:absolute;border-radius:50%;overflow:hidden;pointer-events:auto;touch-action:manipulation;background:radial-gradient(circle,var(--felt1),var(--felt2));box-shadow:0 0 0 2px #f6eedf,0 0 0 4px #1ab3a599,0 12px 28px #0008;animation:zmIn .2s cubic-bezier(.23,1,.32,1) both}
 #zoom .zm svg{width:100%;height:100%;display:block}
 @keyframes zmIn{from{opacity:0;transform:scale(.92)}}
+/* tournaments */
+.tback .i,.tav .i,.tcup .i,.tm .i,.ib .i,.tgline .i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tback{display:inline-flex;align-items:center;gap:4px;margin:8px 0 0 -8px;padding:10px 8px}
+.tback .i{width:18px;height:18px}
+.tsh{overflow-wrap:anywhere}
+.tav{background:var(--card2);color:#a8721a}
+.tav .i{width:18px;height:18px}
+.tchamp{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;margin:18px 0 0;padding:14px 16px;border-radius:12px;background:#e9b94926;box-shadow:inset 0 0 0 1px #e9b94966}
+.tchamp .tcup{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#e9b949;color:#5a3d0c}
+.tchamp .tcup .i{width:30px;height:30px}
+.tchamp .sub{margin:0}
+.tcn{font:800 30px/1.05 var(--disp);margin:2px 0}
+.tchamp .st,.tnext .st{font-size:13px;color:var(--mute)}
+.tnext{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:18px 0 0;padding:14px 16px;border-radius:12px;background:var(--card2);box-shadow:inset 3px 0 0 var(--teal)}
+.tnext .sub{margin:0}
+.tnw{font-weight:700;margin:2px 0}
+.ts{width:100%;border-collapse:collapse;margin:8px 0 0;font-variant-numeric:tabular-nums;font-size:14px}
+.ts th,.ts td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.ts thead th{font-size:12px;font-weight:600;color:var(--mute)}
+.ts .tr{width:30px;font:800 17px/1 var(--disp);color:var(--mute)}
+.ts .tn{text-align:left;width:100%}
+.ts .tnw2{display:flex;align-items:center;gap:10px;min-width:0}
+.ts .av{width:28px;height:28px;font-size:15px;flex:none}
+.ts .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:14ch}
+.ts tr.me .nm{color:var(--tealink)}
+.ts .tp{font:800 20px/1 var(--disp);color:var(--ink);min-width:3ch;text-align:right;padding-right:2px}
+.ts thead .tp{font:600 12px/1 var(--body);color:var(--mute)}
+.tm{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%}
+.tm .i{width:16px;height:16px}
+.tm.m1{background:#e9b949;color:#5a3d0c}.tm.m2{background:#cfd3d8;color:#3c4248}.tm.m3{background:#d79a66;color:#4a2a12}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tgl{list-style:none;padding:0;margin:8px 0 0}
+.tgl li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.tgl li:last-child{border-bottom:1px solid var(--line)}
+.tgl li.mine{box-shadow:inset 3px 0 0 var(--teal);padding-left:10px}
+.tgl li.done{color:var(--mute)}
+.tgl .tgp{display:block;font-weight:600;color:var(--ink)}
+.tgl li.done .tgp{font-weight:400}
+.tgl .tgp b{font-weight:700;color:var(--ink)}
+.tgl .st{display:block;font-size:13px;color:var(--mute)}
+.ib{appearance:none;border:0;background:none;color:var(--mute);width:44px;height:44px;flex:none;border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.ib .i{width:18px;height:18px}
+@media (hover:hover) and (pointer:fine){.ib:hover{background:var(--card2);color:var(--ink)}}
+.tpick{border:0;padding:0;margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.tpick legend{font-size:14px;font-weight:600;color:var(--mute);padding:0;margin-bottom:6px}
+.tck{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;background:var(--card2);font-weight:600;cursor:pointer}
+.tck input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+.tck:has(input:checked){box-shadow:inset 0 0 0 2px var(--teal)}
+.fld .seg{justify-self:start;max-width:100%}
+.tmsg{margin:14px 0 0;font-weight:600;color:var(--tealink)}
+.tgline{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-weight:600;color:#a8721a}
+.tgline .i{width:18px;height:18px;flex:none}
+@media(max-width:400px){.ts .av{display:none}.tnext{grid-template-columns:1fr}.tnext .btn{width:100%}}
+
 .stk{cursor:pointer}
 .stk rect{fill:#2b1712;stroke:#f6eedf73;stroke-width:.05}
 .stk .s2{fill:#3a2019;stroke:#f6eedf40}
@@ -764,6 +818,7 @@ function applyTheme(){const t=store.theme,d=document.documentElement;if(t==='lig
 applyTheme();
 const SP=()=>{const sp=store.story||(store.story={at:0,won:{},best:{}});for(const k of ['pts','ach','dex','first','lost'])sp[k]=sp[k]||{};return sp};
 function recordGame(score,place,mp,st){
+ if(mp&&store.tg&&store.tg.room&&store.tg.room===NET.room){const g=store.tg;store.tg=null;UI.tgDone={n:g.name,g:store.games+1};tourSend(g.code,`r/${myPid()}/${g.m}`,{place,score,at:Date.now()})}
  store.games++;if(place===1)store.wins++;if(store.best==null||score<store.best)store.best=score;
  store.log=[{t:Date.now(),s:score,p:place,mp:!!mp,...(st?{st}:{})},...(store.log||[])].slice(0,20);save();
 }
@@ -1474,7 +1529,7 @@ ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal roun
 <p class="sub">Final standings after the 0-0</p>
 <div class="champ">${ws.map(i=>`<div class="cw"><svg class="crown" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 22 1 6l11 8L20 1l8 13 11-8-2 16z"/><rect x="3" y="21.5" width="34" height="4" rx="1.5"/><circle cx="1" cy="6" r="2.2"/><circle cx="20" cy="1.6" r="2.2"/><circle cx="39" cy="6" r="2.2"/></svg><span class="av" style="--c:${S.players[i].col}" aria-hidden="true">${S.players[i].name[0]}</span></div>`).join('')}</div>
 <h2 id="ovT" class="ct2">${title}</h2>${fcBanner()}
-<p class="wsc">${won?'You won with':`You finished ${ord(r[0])} with`} <b>${me.score}</b> points ${S.late?`from your best ${LATE_BEST} rounds`:`across ${NUMWORD[LEN()]} rounds`}.</p>${scoreBoard()}
+<p class="wsc">${won?'You won with':`You finished ${ord(r[0])} with`} <b>${me.score}</b> points ${S.late?`from your best ${LATE_BEST} rounds`:`across ${NUMWORD[LEN()]} rounds`}.</p>${scoreBoard()}${UI.tgDone&&UI.tgDone.g===store.games?`<p class="tgline">${svgI(P_TROPHY)}Saved to the ${esc(UI.tgDone.n)} standings.</p>`:''}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to start another game.</p><div class="row"><button class="btn" data-a="home">Home</button><button class="btn" data-a="mpLeave">Leave table</button></div>`:`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>
 ${badgeGrid()}
 <div class="row"><button class="btn pri" data-a="new">Play again</button><button class="btn" data-a="home">Home</button>${NET.mode==='host'?'<button class="btn ghost" data-a="mpLeave">Close table</button>':''}</div>`}`}
@@ -1609,6 +1664,7 @@ function onAct(e){
  else if(a==='mpCopy')mpCopy();
  else if(a==='mpStart')mpStart();
  else if(a==='mpLeave')mpLeave();
+ else if(a[0]==='t'&&a[1]>='A'&&a[1]<='Z')tourAct(a,el);
  else if(a==='mpBack'||a==='mpHome'){UI.v=VIEW.tab==='tables'?'home':null;UI.err='';render()}
  else if(a==='rules'){S.rules=true;render()}
  else if(a==='tut'){S.rules=false;startTut()}
@@ -1788,6 +1844,7 @@ function settingsHTML(){
 }
 function drawShell(){
  const sh=$('#shell'),vis=!VIEW.game;
+ if(vis&&VIEW.tab==='tables'&&UI.v==='tour'&&UI.tc)TOUR.watch(UI.tc);else if(TOUR.code)TOUR.stop();
  if(sh.hidden===vis){sh.hidden=!vis;document.querySelectorAll('body>header,body>main,body>footer').forEach(el=>el.inert=vis);lastShell=''}
  if(!vis)return;
  for(const b of $('#tabs').children){if(b.dataset.t===VIEW.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.classList.toggle('on',b.dataset.t==='tables'&&NET.mode!=='solo')}
@@ -2268,7 +2325,7 @@ function mpGone(kind){toSolo();UI.v='msg';UI.msg=kind;VIEW.game=false;VIEW.tab='
 async function mpLeave(){const room=NET.room,token=NET.token;VIEW.game=false;VIEW.tab='tables';if(online()){CLOUD.leave();toSolo();UI.v='home';render();return}toSolo();UI.v='home';render();try{await mpApi('leave',{room,token})}catch(e){}}
 function readName(){
  const f=$('#fName'),n=cleanName(f?f.value:store.name);
- UI.code=($('#fCode')?.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+ const fc=$('#fCode');if(fc)UI.code=(fc.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
  if(!n){UI.err='Type your name first, so the others know who you are.';UI.errAt='name';lastOv='';render();$('#fName')?.focus();return''}
  UI.errAt='';
  store.name=n;save();return n;
@@ -2320,16 +2377,19 @@ ${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
 <div class="row"><button class="btn pri" data-a="mpHost">Host a table</button></div>
 <div class="or"><span>or join with a code</span></div>
 <div class="jn"><label class="fld"><span>Table code</span><input id="fCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" value="${esc(UI.code)}"></label><button class="btn" data-a="mpJoin">Join table</button></div>
-${UI.err&&UI.errAt!=='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}`;
+${UI.err&&UI.errAt!=='name'&&UI.errAt!=='tour'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+${tourListHTML()}`;
+ if(UI.v==='tour')return tourHTML();
+ if(UI.v==='tnew')return tourNewHTML();
  if(UI.v==='host'){const L=NET.lobby?.seats||[],n=L.filter(Boolean).length,b=4-n;
-  return `<p class="sub">You're hosting</p><h2 id="ovT">Table <span class="code">${code}</span></h2>
+  return `<p class="sub">You're hosting</p><h2 id="ovT">Table <span class="code">${code}</span></h2>${tgLine()}
 ${CG.on?`<div class="inv">${joinLink()?qrSVG(joinLink()):''}<div><p class="join">Friends ${joinLink()?'scan the code, or ':''}open Six Down on CrazyGames, go to Tables and enter <b>${code}</b>.</p>${joinLink()?`<button class="btn sm" data-a="mpShare">${ICON_SHARE}Share invite</button>`:''}</div></div>`
 :`<div class="inv">${qrSVG(joinLink())}<div><p class="join">Friends ${online()?'':'on this Wi-Fi '}scan the code, or open <b class="url">${esc(joinBase().replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and pick your table.</p><button class="btn sm" data-a="mpShare">${ICON_SHARE}Share link</button></div></div>`}
 ${shareHTML()}
 ${seatRows()}
 <div class="row"><button class="btn pri" data-a="mpStart">${b?`Start with ${b} ${b===1?'bot':'bots'}`:'Start game'}</button><button class="btn ghost" data-a="mpLeave">Close table</button></div>`}
  if(UI.v==='guest'){const h=NET.lobby?.seats?.[0]?.name||'the host';
-  return `<p class="sub">Table <span class="code">${code}</span></p><h2 id="ovT">You're in</h2>
+  return `<p class="sub">Table <span class="code">${code}</span></p><h2 id="ovT">You're in</h2>${tgLine()}
 <p class="join">${NET.lobby?.started?`Taking your seat. You play on with a bot's tiles, starting on 0 points, and everyone's best ${LATE_BEST} rounds count at the end.`:`Waiting for ${esc(h)} to start the game.`}</p>${seatRows()}
 <div class="row"><button class="btn ghost" data-a="mpLeave">Leave table</button></div>`}
  const t={closed:['Table closed','The host closed the table. You can host your own or join another.'],lost:['Lost the table',online()?'That table is no longer open. The host may have closed their game.':'The connection to the table dropped and could not come back. The game server may have stopped.']}[UI.msg]||['Table closed',''];
@@ -2384,6 +2444,221 @@ function pollTables(){
   }).catch(()=>{}).finally(()=>{if(tPoll)tPoll=setTimeout(tick,2500)});
  };
  tPoll=setTimeout(tick,0);
+}
+
+/* tournaments: a pool of players, a list of games (random draws or fixed match-ups at set times) and standings.
+   Kept as small records anyone in the tournament can read: on the Wi-Fi server (saved to disk) or as retained
+   messages on the online relay, so it carries on while the organiser is away. Each record has one writer:
+   the organiser writes the rules and the game list; each player writes their own entry and their own results. */
+const TPTS=[3,2,1,0],TCODE=/^[A-Z0-9]{5}$/;
+const myPid=()=>{if(!store.pid){store.pid=rid().slice(0,12);store.ptok=rid();save()}return store.pid};
+const P_X='<path d="M6 6l12 12M18 6 6 18"/>',P_BACK='<path d="M15 5l-7 7 7 7"/>';
+const TOUR={code:'',d:{},q:null,poll:null,ok:false,pend:{},ct:null,
+ watch(code){
+  if(this.code===code)return;
+  this.stop();this.code=code;this.d={};this.ok=false;this.pend={};
+  if(online()){
+   const q=this.q=mqttClient(BROKER,{},{
+    up:()=>setTimeout(()=>{if(this.q===q&&!this.ok){this.ok=true;this.changed()}},3500),
+    msg:(t,m)=>{if(this.q===q)this.got(t,m)}});
+   q.sub(topic('tour',code,'#'));
+  }else{
+   const tick=()=>fetch('mp/kv?ns='+code,{cache:'no-store'}).then(r=>r.json()).then(j=>{
+     if(this.code!==code)return;
+     const n=j.items||{},now=Date.now();
+     for(const k in this.pend){const x=this.pend[k];if(now-x.t>6000){delete this.pend[k];continue}if(x.v==null)delete n[k];else n[k]=x.v}
+     const ch=!this.ok||JSON.stringify(n)!==JSON.stringify(this.d);this.d=n;this.ok=true;if(ch)this.changed();
+    }).catch(()=>{}).finally(()=>{if(this.code===code)this.poll=setTimeout(tick,3000)});
+   this.poll=setTimeout(tick,0);
+  }
+ },
+ stop(){this.q?.close();this.q=null;clearTimeout(this.poll);this.poll=null;clearTimeout(this.ct);this.code=''},
+ got(t,m){
+  const key=t.split('/').slice(4).join('/');if(!key)return;
+  let v=null;if(m)try{v=JSON.parse(m)}catch(e){return}
+  if(v==null)delete this.d[key];else this.d[key]=v;
+  if(key==='def'){this.ok=true;if(v)remember(this.code,v.name)}
+  clearTimeout(this.ct);this.ct=setTimeout(()=>this.changed(),120);
+ },
+ changed(){if(VIEW.tab==='tables'&&UI.v==='tour'&&!VIEW.game)render()},
+ put(key,val){
+  if(val==null)delete this.d[key];else this.d[key]=val;
+  this.pend[key]={v:val,t:Date.now()};tourSend(this.code,key,val);this.changed();
+ },
+};
+function tourSend(code,key,val){
+ const body=val==null?'':JSON.stringify(val),t=topic('tour',code,...key.split('/'));
+ if(online()){
+  if(TOUR.code===code&&TOUR.q)return TOUR.q.pub(t,body,true);
+  const c=mqttClient(BROKER,{},{up:()=>setTimeout(()=>c.close(),2000)});c.pub(t,body,true);
+  setTimeout(()=>c.close(),20000);return;
+ }
+ fetch('mp/kv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ns:code,key,val,tok:(myPid(),store.ptok)})}).catch(()=>{});
+}
+function remember(code,name){
+ const L=(store.tours||[]).filter(t=>t.c!==code),old=(store.tours||[]).find(t=>t.c===code);
+ if(old&&old.n===name)return;
+ store.tours=[{c:code,n:String(name||'Tournament').slice(0,28)},...L].slice(0,8);save();
+}
+const tMid=()=>[...crypto.getRandomValues(new Uint8Array(4))].map(b=>(b%36).toString(36)).join('');
+const tWhen=t=>new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const tCol=id=>CAST[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%4].col;
+const tOrd=n=>['1st','2nd','3rd','4th'][n-1]||'';
+/* the standings, worked out the same way on every phone from the raw records */
+function tourModel(){
+ const d=TOUR.d,def=d.def;if(!def)return null;
+ const P={},now=Date.now(),cut=Math.min(def.ended||Infinity,def.ends||Infinity),lim=def.games|0;
+ for(const k in d){const s=k.split('/');if(s[0]==='p'&&s[1]&&d[k])P[s[1]]={id:s[1],name:String(d[k].n||'Player').slice(0,12),res:[]}}
+ for(const k in d){const s=k.split('/'),v=d[k];if(s[0]==='r'&&P[s[1]]&&v&&(v.at|0)<=cut)P[s[1]].res.push({m:s[2],place:v.place|0,score:v.score|0,at:v.at||0})}
+ const R={};
+ const rows=Object.values(P).map(p=>{
+  p.res.sort((a,b)=>a.at-b.at);const r=lim?p.res.slice(0,lim):p.res;
+  r.forEach(x=>{(R[x.m]=R[x.m]||{})[p.id]=x});
+  const g=r.length;
+  return{...p,g,w:r.filter(x=>x.place===1).length,pts:r.reduce((a,x)=>a+(TPTS[x.place-1]||0),0),avg:g?r.reduce((a,x)=>a+x.score,0)/g:null};
+ });
+ rows.sort((a,b)=>b.pts-a.pts||b.w-a.w||(a.avg??1e9)-(b.avg??1e9)||a.name.localeCompare(b.name));
+ rows.forEach((r,i)=>{const q=rows[i-1];r.rank=q&&q.pts===r.pts&&q.w===r.w&&q.avg===r.avg?q.rank:i+1});
+ const links={};
+ for(const k in d){const s=k.split('/'),v=d[k];if(s[0]==='t'&&v&&v.c&&now-(v.at||0)<6*36e5&&(!links[s[1]]||v.at>links[s[1]].at))links[s[1]]={...v,pid:s[2]}}
+ const M=(def.m||[]).map(m=>({...m,res:R[m.id]||null,link:links[m.id]||null}));
+ const done=!!def.ended||(!!def.ends&&now>=def.ends)||(lim>0&&rows.length>=2&&rows.every(r=>r.g>=lim));
+ const me=rows.find(r=>r.id===store.pid)||null;
+ return{def,P,rows,M,lim,done,me,org:def.org===store.pid,name:id=>id===store.pid?'You':P[id]?.name||'Player'};
+}
+function tourHTML(){
+ const code=UI.tc,back=`<button class="lk tback" data-a="tBack">${svgI(P_BACK)}Tables</button>`;
+ if(!TOUR.ok)return `${back}<p class="tnone">Looking for tournament <span class="code">${esc(code)}</span>…</p>`;
+ const T=tourModel();
+ if(!T)return `${back}<h1 class="sh">Not found</h1><p class="lede">No tournament has the code <span class="code">${esc(code)}</span>${online()?'':' on this Wi-Fi'}. Check it with the organiser.</p>`;
+ const {def,rows,M,lim,done,me}=T,now=Date.now(),n=rows.length;
+ const ends=def.ended?`Ended ${tWhen(def.ended)}`:def.ends?`${now>=def.ends?'Ended':'Ends'} ${tWhen(def.ends)}`:done?'Finished':'Runs until the organiser ends it';
+ const org=T.P[def.org]?.name;
+ let h=`${back}<p class="sub">Tournament <span class="code">${esc(code)}</span></p><h1 class="sh tsh">${esc(def.name)}</h1>
+<p class="lede">${n} ${n===1?'player':'players'} · ${lim?`${lim} games each`:'No game limit'} · ${ends}${org?`<br>Run by ${esc(T.org?'you':org)}`:''}</p>`;
+ if(done&&rows[0]&&rows[0].g){const w=rows[0];
+  h+=`<div class="tchamp"><span class="tcup">${svgI(P_TROPHY)}</span><div><p class="sub">Champion</p><p class="tcn">${esc(w.id===store.pid?'You':w.name)}</p><p class="st">${w.pts} points from ${w.g} ${w.g===1?'game':'games'}, ${w.w} ${w.w===1?'win':'wins'}</p></div></div>`}
+ if(!me&&!done){
+  h+=`${store.name&&UI.errAt!=='name'?'':`<label class="fld"><span>Your name</span><input id="fName" maxlength="12" autocomplete="nickname" value="${esc(store.name||'')}"></label>`}
+${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+<div class="row"><button class="btn pri" data-a="tJoin">Join the tournament</button></div>`;
+ }
+ if(me&&!done){
+  const mine=M.filter(m=>m.p.includes(me.id)&&!(m.res&&m.res[me.id])).sort((a,b)=>(a.w||9e15)-(b.w||9e15));
+  const nx=mine[0];
+  if(lim&&me.g>=lim)h+=`<p class="tnone">You've played all ${lim} of your games. The standings settle as the others finish theirs.</p>`;
+  else if(nx){
+   const others=nx.p.filter(x=>x!==me.id).map(T.name),lk=nx.link&&nx.link.pid!==me.id?nx.link:null;
+   h+=`<div class="tnext"><div><p class="sub">Your next game</p><p class="tnw">With ${esc(others.join(', ')||'bots')}</p><p class="st">${nx.w?tWhen(nx.w):nx.r?`Draw ${nx.r}`:'Any time'}${nx.p.length<4?` · bots fill ${4-nx.p.length} ${4-nx.p.length===1?'seat':'seats'}`:''}</p></div>
+<button class="btn pri" data-a="tPlay" data-m="${esc(nx.id)}">${lk?`Join ${esc(T.name(lk.pid))}'s table`:'Play now'}</button></div>`;
+  }else h+=`<p class="tnone">No game for you yet. ${T.org?'Draw tables or schedule a game below.':'The organiser sets up the games.'}</p>`;
+ }
+ h+=`<h3 class="lh">Standings</h3>`;
+ h+=n?`<table class="ts"><thead><tr><th class="tr" scope="col"><span class="vh">Place</span></th><th class="tn" scope="col">Player</th><th scope="col">Played</th><th scope="col">Won</th><th class="tp" scope="col">Points</th></tr></thead><tbody>${rows.map(r=>{
+   const cup=r.g&&r.rank<=3?`<span class="tm m${r.rank}" role="img" aria-label="${tOrd(r.rank)}">${svgI(P_TROPHY)}</span>`:r.rank;
+   return `<tr class="${r.id===store.pid?'me':''}"><td class="tr">${cup}</td><td class="tn"><span class="tnw2"><span class="av" style="--c:${tCol(r.id)}" aria-hidden="true">${esc(r.name[0]||'?')}</span><span class="nm">${esc(r.name)}${r.id===store.pid?' <span class="you">(you)</span>':''}</span></span></td><td>${r.g}</td><td>${r.w}</td><td class="tp">${r.pts}</td></tr>`}).join('')}</tbody></table>
+<p class="tnote">Each game scores 3 points for 1st, 2 for 2nd and 1 for 3rd. Ties go to more wins, then the lower average score.${lim?` Only each player's first ${lim} games count.`:''}</p>`
+  :`<p class="tnone">Nobody has joined yet. Share the code so friends can join.</p>`;
+ const open=M.filter(m=>!m.res).sort((a,b)=>(a.w||9e15)-(b.w||9e15)),played=M.filter(m=>m.res).reverse();
+ h+=`<h3 class="lh">Games</h3>`;
+ h+=M.length?`<ul class="tgl">${[...open,...played].map(m=>{
+   const who=m.res?m.p.map(id=>[id,m.res[id]]).sort((a,b)=>(a[1]?a[1].place:9)-(b[1]?b[1].place:9)).map(([id,x])=>`${x?`<b>${tOrd(x.place)}</b> `:''}${esc(T.name(id))}`).join(' · ')
+    :m.p.map(id=>esc(T.name(id))).join(', ');
+   const st=m.res?'Played':m.link?'Table open':m.w?tWhen(m.w):m.r?`Draw ${m.r}`:'Waiting';
+   const rm=T.org&&!m.res&&!done?`<button class="ib" data-a="tRm" data-m="${esc(m.id)}" aria-label="Remove the game with ${esc(m.p.map(T.name).join(', '))}">${svgI(P_X)}</button>`:'';
+   return `<li class="${m.res?'done':''}${m.p.includes(store.pid)?' mine':''}"><span><span class="tgp">${who}</span><span class="st">${esc(st)}</span></span>${rm}</li>`}).join('')}</ul>`
+  :`<p class="tnone">No games yet.${T.org?' Draw random tables or schedule a game below.':''}</p>`;
+ if(T.org&&!done){
+  h+=`<h3 class="lh">Organiser</h3><div class="row"><button class="btn" data-a="tDraw">Draw random tables</button><button class="btn" data-a="tSched" aria-expanded="${!!UI.tsch}">Schedule a game</button></div>`;
+  if(UI.tsch)h+=`<fieldset class="tpick"><legend>Players, 2 to 4</legend>${rows.map(r=>`<label class="tck"><input type="checkbox" data-a="tPick" value="${esc(r.id)}"${(UI.tsel||[]).includes(r.id)?' checked':''}><span>${esc(r.id===store.pid?'You':r.name)}</span></label>`).join('')}</fieldset>
+<label class="fld"><span>Date and time (optional)</span><input id="fWhen" type="datetime-local"></label>
+<div class="row"><button class="btn pri" data-a="tAdd">Add game</button><button class="btn ghost" data-a="tSched">Cancel</button></div>`;
+  h+=`<div class="row"><button class="btn ghost" data-a="tEnd">End the tournament</button></div>`;
+ }
+ if(UI.tmsg)h+=`<p class="tmsg" role="status">${esc(UI.tmsg)}</p>`;
+ h+=`<div class="row"><button class="btn" data-a="tShare">${ICON_SHARE}Invite players</button></div>`;
+ return h;
+}
+function tourNewHTML(){
+ const back=`<button class="lk tback" data-a="tBack">${svgI(P_BACK)}Tables</button>`,g=UI.tgames|0,at=UI.tend==='at';
+ const seg=(k,opts,cur)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-a="tSet" data-k="${k}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+ return `${back}<h1 class="sh">New tournament</h1>
+<p class="lede">Everyone who joins goes into the pool. You set up the games: random tables, or fixed match-ups at set times. Players earn points for where they finish, and the standings rank everyone.</p>
+${store.name&&UI.errAt!=='name'?'':`<label class="fld"><span>Your name</span><input id="fName" maxlength="12" autocomplete="nickname" value="${esc(store.name||'')}"></label>`}
+${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+<label class="fld"><span>Tournament name</span><input id="fTName" maxlength="28" autocomplete="off" enterkeyhint="next"></label>
+${UI.err&&UI.errAt==='tname'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+<div class="fld"><span id="lGames">Games each player plays</span>${seg('games',[[0,'No limit'],[3,'3'],[5,'5'],[10,'10']],g).replace('role="group"','role="group" aria-labelledby="lGames"')}</div>
+<div class="fld"><span id="lEnds">Ends</span>${seg('end',[['open','When I end it'],['at','At a set time']],at?'at':'open').replace('role="group"','role="group" aria-labelledby="lEnds"')}</div>
+${at?`<label class="fld"><span>End date and time</span><input id="fTEnds" type="datetime-local"></label>`:''}
+${UI.err&&UI.errAt==='tends'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+<div class="row"><button class="btn pri" data-a="tCreate">Create tournament</button></div>`;
+}
+function tourListHTML(){
+ const L=store.tours||[];
+ return `<h3 class="lh">Tournaments</h3>
+${L.length?`<ul class="tbls">${L.map(t=>`<li style="--c:${CAST[0].col}"><span class="av tav" aria-hidden="true">${svgI(P_TROPHY)}</span><span><span class="nm">${esc(t.n)}</span><span class="st">Code <span class="code">${esc(t.c)}</span></span></span><button class="btn sm" data-a="tGo" data-c="${esc(t.c)}" aria-label="Open ${esc(t.n)}">Open</button></li>`).join('')}</ul>`
+ :`<p class="tnone">Run a league with friends: random tables or fixed match-ups, with standings that rank everyone.</p>`}
+<div class="row"><button class="btn" data-a="tNew">Start a tournament</button></div>
+<div class="jn"><label class="fld"><span>Tournament code</span><input id="fTour" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label><button class="btn" data-a="tOpen">Open</button></div>
+${UI.err&&UI.errAt==='tour'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}`;
+}
+const tgLine=()=>store.tg&&store.tg.room&&store.tg.room===NET.room?`<p class="tgline">${svgI(P_TROPHY)}Tournament game · ${esc(store.tg.name)}</p>`:'';
+function tourOpen(code){UI.v='tour';UI.tc=code;UI.err='';UI.tmsg='';UI.tsch=false;UI.tsel=[];render()}
+function tourAct(a,el){
+ const T=()=>tourModel();UI.tmsg='';
+ if(a==='tNew'){UI.v='tnew';UI.err='';UI.tgames=UI.tgames|0;render()}
+ else if(a==='tBack'){UI.v='home';UI.err='';render()}
+ else if(a==='tGo')tourOpen(el.dataset.c);
+ else if(a==='tOpen'){const c=($('#fTour')?.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!TCODE.test(c)){UI.err='Tournament codes are 5 letters and numbers. Ask the organiser for theirs.';UI.errAt='tour';render();$('#fTour')?.focus();return}
+  tourOpen(c)}
+ else if(a==='tSet'){if(el.dataset.k==='games')UI.tgames=+el.dataset.v;else UI.tend=el.dataset.v;render()}
+ else if(a==='tCreate'){
+  const name=readName();if(!name)return;
+  const tn=($('#fTName')?.value||'').replace(/[<>&"'`]/g,'').trim().slice(0,28);
+  if(!tn){UI.err='Give the tournament a name.';UI.errAt='tname';render();$('#fTName')?.focus();return}
+  let ends=0;if(UI.tend==='at'){ends=new Date($('#fTEnds')?.value||'').getTime();if(!(ends>Date.now()+6e4)){UI.err='Pick an end time in the future.';UI.errAt='tends';render();return}}
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=[...crypto.getRandomValues(new Uint8Array(5))].map(n=>A[n%A.length]).join(''),pid=myPid();
+  UI.v='tour';UI.tc=code;UI.err='';TOUR.watch(code);TOUR.ok=true;
+  TOUR.put('def',{name:tn,org:pid,games:UI.tgames|0,ends,ended:0,at:Date.now(),m:[]});
+  TOUR.put('p/'+pid,{n:name,at:Date.now()});remember(code,tn);render();
+ }
+ else if(a==='tJoin'){const name=readName();if(!name)return;UI.err='';TOUR.put('p/'+myPid(),{n:name,at:Date.now()});const t=T();if(t)remember(UI.tc,t.def.name);render()}
+ else if(a==='tPlay')tourPlay(el.dataset.m);
+ else if(a==='tSched'){UI.tsch=!UI.tsch;UI.tsel=[];render()}
+ else if(a==='tPick'){const S2=new Set(UI.tsel||[]);if(el.checked){if(S2.size>=4){el.checked=false;UI.tmsg='A game has four seats at most.';return render()}S2.add(el.value)}else S2.delete(el.value);UI.tsel=[...S2]}
+ else if(a==='tAdd'){const t=T();if(!t)return;const sel=(UI.tsel||[]).filter(id=>t.P[id]);
+  if(sel.length<2){UI.tmsg='Pick at least two players.';return render()}
+  const w=new Date($('#fWhen')?.value||'').getTime()||0;
+  TOUR.put('def',{...t.def,m:[...(t.def.m||[]),{id:tMid(),p:sel,w,r:0}]});UI.tsch=false;UI.tsel=[];UI.tmsg='Game added.';render()}
+ else if(a==='tDraw'){const t=T();if(!t)return;
+  const busy=new Set();t.M.forEach(m=>{if(!m.res)m.p.forEach(x=>busy.add(x))});
+  const pool=t.rows.filter(r=>!busy.has(r.id)&&(!t.lim||r.g<t.lim)).map(r=>r.id);
+  if(pool.length<2){UI.tmsg=t.rows.length<2?'You need at least two players in the pool to draw tables.':'Everyone free already has a game waiting, or has played all their games.';return render()}
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const k=Math.ceil(pool.length/4),G=[...Array(k)].map(()=>[]);pool.forEach((x,i)=>G[i%k].push(x));
+  const r=Math.max(0,...t.M.map(m=>m.r|0))+1;
+  TOUR.put('def',{...t.def,m:[...(t.def.m||[]),...G.map(p=>({id:tMid(),p,w:0,r}))]});UI.tmsg=`Draw ${r}: ${k} ${k===1?'table':'tables'}.`;render()}
+ else if(a==='tRm'){const t=T();if(!t)return;TOUR.put('def',{...t.def,m:(t.def.m||[]).filter(m=>m.id!==el.dataset.m)});render()}
+ else if(a==='tEnd'){const t=T();if(!t||!confirm('End the tournament now? The standings become final.'))return;TOUR.put('def',{...t.def,ended:Date.now()});render()}
+ else if(a==='tShare')tourShare();
+}
+/* one tournament game: the first player to tap Play hosts the table, the others join it */
+async function tourPlay(mid){
+ const t=tourModel();if(!t||NET.mode!=='solo')return;
+ const m=t.M.find(x=>x.id===mid);if(!m)return;
+ store.tg={code:UI.tc,m:mid,name:t.def.name};save();
+ const lk=m.link&&m.link.pid!==store.pid?m.link:null;
+ if(lk){UI.code=lk.c;await mpJoin();if(NET.mode==='guest'){store.tg.room=NET.room;save();lastOv='';return render()}}
+ await mpHost();
+ if(NET.mode==='host'){store.tg.room=NET.room;save();tourSend(store.tg.code,`t/${mid}/${myPid()}`,{c:NET.room,at:Date.now()});lastOv='';render()}
+}
+async function tourShare(){
+ const t=tourModel(),code=UI.tc,u=CG.on?'':`${joinBase()}?cup=${code}`,txt=`Join my Six Down tournament${t?` "${t.def.name}"`:''}. Code ${code}.`;
+ if(navigator.share){try{await navigator.share({title:'Six Down',text:txt,...(u?{url:u}:{})});return}catch(e){if(e.name==='AbortError')return}}
+ const done=()=>{UI.tmsg=u?'Invite link copied.':`Code ${code} copied.`;render()};
+ if(navigator.clipboard&&isSecureContext)navigator.clipboard.writeText(u||code).then(done,()=>oldCopy(u||code,done));else oldCopy(u||code,done);
 }
 function tablesHTML(){
  const T=UI.tables;
@@ -2472,6 +2747,8 @@ function start(data){
 function mpReady(){
  const q=new URLSearchParams(location.search).get('join');
  if(q&&NET.mode==='solo'&&(!UI.v||UI.v==='home')){UI.v='home';VIEW.tab='tables';VIEW.game=false;UI.code=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);UI.codeSet=true}
+ const cup=(new URLSearchParams(location.search).get('cup')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(TCODE.test(cup)&&NET.mode==='solo'&&!UI.cupDone){UI.cupDone=true;VIEW.tab='tables';VIEW.game=false;UI.v='tour';UI.tc=cup}
  lastOv='';if(S)render();
 }
 function goOnline(){if(typeof WebSocket==='undefined'||location.protocol==='file:')return;NET.cloud=true;if(NET.mode==='solo')NET.via='cloud';mpReady()}
@@ -2480,7 +2757,7 @@ fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
  NET.lan=true;NET.urls=j.urls||[];if(NET.mode==='solo')NET.via='lan';mpReady();
 }).catch(goOnline);
 cgInit();
-if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW,CLOUD,CG,endRound,sync,render};
+if(/[?&]test\b/.test(location.search))window.__sd={TOUR,tourModel,get S(){return S},legal,tryPlay,knock,NET,UI,VIEW,CLOUD,CG,endRound,sync,render};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
