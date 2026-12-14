@@ -850,7 +850,7 @@ const who=p=>`{p${p}}`;
 function fmt(m,me=0){return String(m||'').replace(/\{p(\d)\}/g,(_,d)=>{d=+d;const P=S.players[d];return d===me?'You':(P.nick||P.name)})}
 const tstr=t=>`${t[0]}-${t[1]}`;
 const PEN=12;
-/* twelve seconds a turn: the first three timeouts a game are free (the game plays for you), after that each one costs 12 */
+/* twelve seconds a turn: the first three timeouts each round are free (the game plays for you), after that each one costs 12 */
 const TURN_MS=12000,FREE_STALLS=3;
 const FROWN='<svg class="sad" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 16.6a5 5 0 0 1 8 0"/><circle class="e" cx="9" cy="9.8" r="1.1"/><circle class="e" cx="15" cy="9.8" r="1.1"/></svg>';
 const turnKey=()=>`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}`;
@@ -962,7 +962,7 @@ function deal(){VIEW.allB=false;
  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
  S.players.forEach((p,i)=>{p.hand=d.slice(i*7,i*7+7).sort((x,y)=>x[0]-y[0]||x[1]-y[1])});
  S.C=ROUNDS[S.r];S.arms=[[],[],[],[]];S.opened=Array(7).fill(false);S.opened[S.C]=true;
- S.passes=0;S.sel=null;S.last=null;S.fc=null;S.block=false;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>p.pen=0);
+ S.passes=0;S.sel=null;S.last=null;S.fc=null;S.block=false;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>{p.pen=0;p.stalls=0});
  const h=S.players.findIndex(p=>p.hand.some(t=>t[0]===S.C&&t[1]===S.C));
  const P=S.players[h];P.hand.splice(P.hand.findIndex(t=>t[0]===S.C&&t[1]===S.C),1);
  S.opener=h;S.turn=(h+1)%4;S.phase='intro';
@@ -1010,7 +1010,7 @@ function stallFx(p,pay,left,kn){
  const did=kn?'knocked':'played';
  if(p===0){
   if(pay){tq.unshift(`${FROWN}<span><b>Too slow.</b> Stalling costs you <b class="pn">+${PEN}</b>. The game ${did} for you.</span>`);toastNext();tone(140,.35,'sawtooth',.07);buzz([40,60,40]);penPop()}
-  else{tq.unshift(`<span><b>Time's up.</b> The game ${did} for you. ${left?`${left} free ${left===1?'one':'ones'} left, then stalling costs ${PEN}.`:`That was your last free one. Next time it costs ${PEN}.`}</span>`);toastNext()}
+  else{tq.unshift(`<span><b>Time's up.</b> The game ${did} for you. ${left?`${left} free ${left===1?'one':'ones'} left, then stalling costs ${PEN}.`:`That was your last free one this round. Next time it costs ${PEN}.`}</span>`);toastNext()}
  }else if(pay)penNote(p,' for stalling');
 }
 /* a penalty anyone takes is public */
@@ -1309,7 +1309,7 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Doubles unlock numbers.</b> Every number is locked until its double is on the table. Play the 3-3 on an end showing 3 and threes are open for everyone, on any end, for the rest of the round.</li>
 <li><b>No hints.</b> Drag a tile onto the end you want, or tap the tile and then the end. Put it on an end that can't take it and you get <b>+12 penalty points</b>. The tile stays in your hand.</li>
 <li><b>If you can play, you must.</b> Press Knock only when nothing fits; that's free. Knock while holding a tile that fits, or put a tile on the wrong end, and it's +12. Your turn is never skipped: after a mistake the tiles that fit glow gold until you play one.</li>
-<li><b>Twelve seconds a turn.</b> Take longer and the game plays for you. That's free three times a game; after that, every turn that runs out also costs <b>+12</b>. Everyone sees penalties, and a sad face sits on your score for the rest of the round.</li>
+<li><b>Twelve seconds a turn.</b> Take longer and the game plays for you. That's free three times a round; after that, every turn that runs out also costs <b>+12</b>. Everyone sees penalties, and a sad face sits on your score for the rest of the round.</li>
 <li><b>End of a round.</b> The round ends when someone plays their last tile, or when everyone knocks in a row.</li>
 <li><b>Blocked.</b> If everyone knocks in a row, nobody can play. Whoever has the fewest pips left wins the round, and everyone else's pips count <b>double</b>.</li>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
