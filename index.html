@@ -219,13 +219,15 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 .code{font-family:var(--disp);letter-spacing:.14em;color:var(--tealink)}
 .url{font-weight:600;overflow-wrap:anywhere}
 .btn.ghost{border-color:transparent;padding-inline:10px}
-.lseats{list-style:none;padding:0;margin:18px 0 0}
-.lseats li{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.lseats .av{width:36px;height:36px;font-size:18px}
+.lseats{list-style:none;padding:0;margin:16px 0 0}
+.join{margin:0;color:var(--mute)}.join b{color:var(--ink);font-weight:600}
+.lseats li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}
+.lseats li:last-child{border-bottom:1px solid var(--line)}
+.lseats .av{width:32px;height:32px;font-size:16px}
 .lseats li.open .av{background:transparent;box-shadow:inset 0 0 0 2px var(--c);color:var(--mute)}
 .lseats .nm{font-weight:600}
 .lseats .you{font-weight:400;color:var(--mute)}
-.lseats .st{font-size:13px;color:var(--mute)}
+.lseats .st{font-size:14px;color:var(--mute);white-space:nowrap}
 .lseats .st.on{color:var(--tealink);font-weight:600}
 .card .wait{margin-top:18px}
 .fcb{display:flex;align-items:center;gap:14px;margin:12px 0 14px;padding:12px 14px;border-radius:10px;background:#f1d69040;border:1px solid #c99a4a80}
@@ -785,7 +787,7 @@ function drawOv(){
  const h=ovHTML(),O=$('#ov');
  if(!h){O.hidden=true;lastOv='';return}
  if(h===lastOv)return;
- lastOv=h;O.hidden=false;O.firstElementChild.classList.toggle('rc',!S.rules&&(S.phase==='round'||S.phase==='over'));O.classList.toggle('low',S.phase==='start'&&!S.rules);O.firstElementChild.innerHTML=h;
+ lastOv=h;O.hidden=false;O.firstElementChild.classList.toggle('rc',!S.rules&&(S.phase==='round'||S.phase==='over'));O.classList.toggle('low',S.phase==='start'&&!S.rules&&!UI.v);O.firstElementChild.innerHTML=h;
  const b=O.querySelector('.pri');if(b)b.focus({preventScroll:true});
  if(UI.v==='home'){const n=$('#fName');if(!n.value)n.focus();else if(UI.code)$('#fCode').focus()}
 }
@@ -1035,8 +1037,8 @@ async function mpStart(){
 function seatRows(){
  const L=NET.lobby?.seats||[];
  return `<ol class="lseats">${[0,1,2,3].map(i=>{const st=L[i],me=i===NET.seat,nm=st?st.name:CAST[i].name;
-  const tag=!st?`Open seat. ${CAST[i].name}, a bot, plays here unless someone joins.`:i===0?(me?'You, hosting':'Hosting'):st.online?'Joined':'Joined, reconnecting';
-  return `<li class="${st?'':'open'}" style="--c:${CAST[i].col}"><span class="av" aria-hidden="true">${esc(nm[0])}</span><div><div class="nm">${st?esc(nm):'Bot'}${me?' <span class="you">(you)</span>':''}</div><span class="st ${st&&st.online&&i?'on':''}">${tag}</span></div></li>`}).join('')}</ol>`;
+  const tag=!st?'Bot':i===0?'Host':st.online?'Joined':'Reconnecting';
+  return `<li class="${st?'':'open'}" style="--c:${CAST[i].col}"><span class="av" aria-hidden="true">${esc(nm[0])}</span><span class="nm">${esc(nm)}${me?' <span class="you">(you)</span>':''}</span><span class="st ${st&&st.online&&i?'on':''}">${tag}</span></li>`}).join('')}</ol>`;
 }
 function lobbyHTML(){
  const code=NET.room,base=NET.urls[0]||location.origin+'/';
@@ -1050,13 +1052,13 @@ ${UI.err?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
 <div class="row"><button class="btn ghost" data-a="mpBack">Back</button></div>`;
  if(UI.v==='host'){const L=NET.lobby?.seats||[],n=L.filter(Boolean).length,b=4-n;
   return `<p class="sub">You're hosting</p><h2 id="ovT">Table <span class="code">${code}</span></h2>
-<p>On another phone on this Wi-Fi, open <b class="url">${esc(base)}?join=${code}</b> and type a name. Or open <b class="url">${esc(base)}</b>, choose Play with friends and enter <b>${code}</b>.</p>
+<p class="join">Friends on this Wi-Fi open <b class="url">${esc(base.replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and enter the code. Empty seats are played by bots.</p>
 ${seatRows()}
-<div class="row"><button class="btn pri" data-a="mpStart">Start game · ${n} ${n===1?'player':'players'}${b?`, ${b} ${b===1?'bot':'bots'}`:''}</button><button class="btn" data-a="mpLeave">Close table</button></div>`}
+<div class="row"><button class="btn pri" data-a="mpStart">${b?`Start with ${b} ${b===1?'bot':'bots'}`:'Start game'}</button><button class="btn ghost" data-a="mpLeave">Close table</button></div>`}
  if(UI.v==='guest'){const h=NET.lobby?.seats?.[0]?.name||'the host';
   return `<p class="sub">Table <span class="code">${code}</span></p><h2 id="ovT">You're in</h2>
-<p>Waiting for ${esc(h)} to start the game.</p>${seatRows()}
-<div class="row"><button class="btn" data-a="mpLeave">Leave table</button></div>`}
+<p class="join">Waiting for ${esc(h)} to start the game.</p>${seatRows()}
+<div class="row"><button class="btn ghost" data-a="mpLeave">Leave table</button></div>`}
  const t={closed:['Table closed','The host closed the table. You can host your own or join another.'],lost:['Lost the table','The connection to the table dropped and could not come back. The game server may have stopped.']}[UI.msg]||['Table closed',''];
  return `<h2 id="ovT">${t[0]}</h2><p>${t[1]}</p><div class="row"><button class="btn pri" data-a="mpHome">Back to start</button></div>`;
 }
