@@ -93,6 +93,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 .lastring{fill:#7cc4ff1f;stroke:#7cc4ff;stroke-width:.075;transform-box:fill-box;transform-origin:center;pointer-events:none}
 .lastring.in{animation:lastIn .45s cubic-bezier(.2,.8,.25,1) .12s both}
 @keyframes lastIn{from{opacity:0;transform:scale(1.18)}}
+.fcring{fill:#f1d6902a;stroke:#f1c75a;stroke-width:.09;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:fcIn .5s cubic-bezier(.25,1.4,.4,1) both}
+@keyframes fcIn{from{opacity:0;transform:scale(1.35)}}
 .endring{fill:none;stroke:#f6eedf;stroke-opacity:.55;stroke-width:.05;pointer-events:none}
 #drag{position:fixed;left:0;top:0;z-index:8;pointer-events:none;will-change:transform;filter:drop-shadow(0 14px 16px #00000066)}
 #drag svg{width:100%;height:100%;display:block;overflow:visible}
@@ -204,7 +206,12 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 .rr .pl{font:800 20px/1 var(--disp);color:var(--mute)}
 .rr .mt{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
 .rr .mt svg{width:30px;height:15px}
-.rr .add{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr .add{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rr .x2{display:block;font-style:normal;font-size:12px;color:#8a5f22;font-weight:600}
+.fcb{display:flex;align-items:center;gap:14px;margin:12px 0 14px;padding:12px 14px;border-radius:10px;background:#f1d69040;border:1px solid #c99a4a80}
+.fcb svg{width:24px;height:48px;flex:none;overflow:visible}
+.fcb b{display:block;font:800 22px/1.1 var(--disp);letter-spacing:.01em;color:#6b4a1a;line-height:1.1;margin-bottom:2px}
+.fcb div{font-size:14px;line-height:1.4}
 .rr .tot{font:800 28px/1 var(--disp);font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
 .rr.me .nm{color:var(--tealink)}
 .stats{display:flex;gap:22px;margin:16px 0 4px;flex-wrap:wrap}
@@ -220,6 +227,7 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 #toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast{width:max-content;max-width:min(92vw,440px);line-height:1.35}
+body:has(#ov:not([hidden])) #toast:has(.fct){opacity:0}
 #toast b.pn{color:#ff8a75;white-space:nowrap}
 #toast svg{width:12px;height:24px;flex:none}
 
@@ -328,7 +336,8 @@ const BADGES=[
  {id:'six',n:6,name:'All the way down',d:'Play all seven rounds, 6-6 to 0-0.'},
  {id:'boss',n:1,name:'Lowest at the table',d:'Win a game.'},
  {id:'back',n:5,name:'Comeback',d:'Win after sitting last at halfway.'},
- {id:'sharp',n:4,name:'Sharp eye',d:'Finish a game without a single penalty.'}];
+ {id:'sharp',n:4,name:'Sharp eye',d:'Finish a game without a single penalty.'},
+ {id:'circle',n:6,name:'Full Circle',d:'Go out with the same number on all four ends.'}];
 const PIPS={0:[],1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
 
 /* storage */
@@ -443,6 +452,7 @@ function canPlay(t,k){
  return t[0]===t[1]||S.opened[e];
 }
 function legal(p){const out=[];S.players[p].hand.forEach((t,i)=>ARMS.forEach((_,k)=>{if(canPlay(t,k))out.push({t:i,k})}));return out}
+const NUMW=v=>v===0?'blanks':v===1?'a one':'a '+['','','two','three','four','five','six'][v];
 const who=p=>S.players[p].human?'You':S.players[p].name;
 const tstr=t=>`${t[0]}-${t[1]}`;
 const PEN=12;
@@ -460,7 +470,7 @@ function deal(){
  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
  S.players.forEach((p,i)=>{p.hand=d.slice(i*7,i*7+7).sort((x,y)=>x[0]-y[0]||x[1]-y[1])});
  S.C=ROUNDS[S.r];S.arms=[[],[],[],[]];S.opened=Array(7).fill(false);S.opened[S.C]=true;
- S.passes=0;S.sel=null;S.last=null;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>p.pen=0);
+ S.passes=0;S.sel=null;S.last=null;S.fc=null;S.myOpens=0;S.winner=null;S.hint=false;S.players.forEach(p=>p.pen=0);
  const h=S.players.findIndex(p=>p.hand.some(t=>t[0]===S.C&&t[1]===S.C));
  const P=S.players[h];P.hand.splice(P.hand.findIndex(t=>t[0]===S.C&&t[1]===S.C),1);
  S.opener=h;S.turn=(h+1)%4;S.phase='intro';
@@ -502,7 +512,16 @@ function play(p,ti,k){
  sClack();
  log(msg);
  if(P.human&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
- if(!P.hand.length){S.winner=p;render();return later(endRound,800)}
+ if(!P.hand.length){
+  S.winner=p;
+  const v=endVal(0);
+  if(closed()&&S.arms.every((_,j)=>endVal(j)===v)&&S.opened[v]){
+   S.fc={p,v};log(`Full Circle! Every end shows ${NUMW(v)}, so everyone else's pips count double.`);
+   tq.unshift(`${vTile(v,v,'dbl')}<span class="fct"><b>Full Circle.</b> Every end shows ${NUMW(v)}. Pips count double.</span>`);toastNext();
+   later(sWin,350);if(p===0)unlock('circle');
+  }
+  render();return later(endRound,S.fc?2200:800);
+ }
  S.turn=(S.turn+1)%4;step();
 }
 function tryPlay(ti,k){
@@ -538,7 +557,7 @@ function pass(p){
 }
 function endRound(){
  const me=S.players[0];
- S.players.forEach(p=>{const n=pipsOf(p.hand);p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n)});
+ S.players.forEach((p,i)=>{const raw=pipsOf(p.hand),x2=!!S.fc&&i!==S.fc.p&&raw>0,n=x2?raw*2:raw;p.raw=raw;p.x2=x2;p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n)});
  if(S.winner===0)unlock('clean');
  else if(me.last<=3)unlock('light');
  if(S.r===3){const mx=Math.max(...S.players.map(p=>p.score));S.lastAtHalf=me.score===mx&&S.players.filter(p=>p.score===mx).length===1}
@@ -605,7 +624,8 @@ function drawBoard(){
  const targets=sel?[0,1,2,3]:[];
  const placed=S.arms.reduce((n,a)=>n+a.length,0),full=placed>=8;
  items.forEach(t=>{const f=S.fresh&&t.k===S.fresh.k&&t.i===S.fresh.i;svg+=tileG(t,f?'new':'');
-  const last=S.last&&(S.last.c?t.id==='c':t.k===S.last.k&&t.i===S.last.i);
+  const last=S.last&&(S.last.c?t.id==='c':t.k===S.last.k&&t.i===S.last.i),isEnd=t.k!=null&&t.i===S.arms[t.k].length-1;
+  if(S.fc&&isEnd){svg+=`<rect class="fcring" style="animation-delay:${t.k*.09}s" x="${t.x-t.w/2-.1}" y="${t.y-t.h/2-.1}" width="${t.w+.2}" height="${t.h+.2}" rx=".18"/>`;return}
   if(last)svg+=`<rect class="lastring${f?' in':''}" x="${t.x-t.w/2-.1}" y="${t.y-t.h/2-.1}" width="${t.w+.2}" height="${t.h+.2}" rx=".18"/>`;
   else if(full&&t.k!=null&&t.i===S.arms[t.k].length-1)svg+=`<rect class="endring" x="${t.x-t.w/2-.09}" y="${t.y-t.h/2-.09}" width="${t.w+.18}" height="${t.h+.18}" rx=".17"/>`});
  targets.forEach(k=>{const r=slotRect(slots[k],sel[0]===sel[1]);svg+=`<rect class="slot" data-k="${k}" tabindex="0" role="button" aria-label="Play ${tstr(sel)} on the ${ARMS[k].k} end" x="${r.x-r.w/2}" y="${r.y-r.h/2}" width="${r.w}" height="${r.h}" rx=".11"/>`});
@@ -677,15 +697,17 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Seven rounds, counting down.</b> Round one opens on the 6-6, round two on the 5-5, all the way to the 0-0.</li>
 <li><b>Close the circle.</b> Whoever holds the round's double sets it in the centre. The first four plays fill its four sides, each with a tile carrying that number.</li>
 <li><b>Doubles unlock numbers.</b> Every number is locked until its double is on the table. Play the 3-3 on an end showing 3 and threes are open for everyone, on any end, for the rest of the round.</li>
-<li><b>No hints.</b> Pick a tile, then the end you want it on. Put it on an end that can't take it and you get <b>+12 penalty points</b> and lose your turn. The tile stays in your hand.</li>
+<li><b>No hints.</b> Drag a tile onto the end you want, or tap the tile and then the end. Put it on an end that can't take it and you get <b>+12 penalty points</b>. The tile stays in your hand.</li>
 <li><b>If you can play, you must.</b> Press Knock only when nothing fits; that's free. Knock while holding a tile that fits, or put a tile on the wrong end, and it's +12. Your turn is never skipped: after a mistake the tiles that fit glow gold until you play one.</li>
 <li><b>End of a round.</b> The round ends when someone plays their last tile, or when everyone knocks in a row.</li>
+<li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
 <li><b>Lowest score wins.</b> The pips left in your hand are added to your score. After the 0-0 round, the lowest total takes the game.</li>
 </ol><div class="row"><button class="btn pri" data-a="closeRules">Back to the table</button></div>`}
 function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd ${store.badges[b.id]?'got':''} ${S.earned.includes(b.id)&&store.badges[b.id]>Date.now()-6e5?'new':''}">${vTile(b.n,b.n)}<div><b>${b.name}</b>${b.d}</div></div>`).join('')}</div>`}
 function resultRows(showTiles){
  const r=ranks(),ord_=S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
- return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
+ return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.x2&&showTiles?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
+function fcBanner(){if(!S.fc)return'';const {p,v}=S.fc;return `<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${p===0?'You':S.players[p].name} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`}
 function ovHTML(){
  if(S.rules)return rulesHTML();
  if(S.phase==='start')return `<h2 id="ovT">Six Down</h2>
@@ -694,7 +716,7 @@ function ovHTML(){
 ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>`:''}
 <div class="row"><button class="btn pri" data-a="new">Deal me in</button><button class="btn" data-a="rules">How to play</button>${deferred?'<button class="btn" data-a="install">Install app</button>':''}</div>${isIOS&&!standalone?'<p class="sub inst">Play it like an app: tap Share, then Add to Home Screen.</p>':''}`;
  if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of 7 · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
-<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}Pips left in each hand go on the scoreboard, plus any penalties.</p>${resultRows(true)}
+${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}Pips left in each hand go on the scoreboard, plus any penalties.</p>${resultRows(true)}
 <div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}
  if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=S.players.map((p,i)=>i).filter(i=>r[i]===1),won=r[0]===1,nm=ws.map(i=>i===0?'You':S.players[i].name),top=S.players[ws[0]].score;
  const title=ws.length===1?(ws[0]===0?'You are the overall winner':`${nm[0]} is the overall winner`):`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} share the win`;
@@ -702,7 +724,7 @@ ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>$
  return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${cols[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>
 <p class="sub">Final standings after the 0-0</p>
 <div class="champ">${ws.map(i=>`<div class="cw"><svg class="crown" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 22 1 6l11 8L20 1l8 13 11-8-2 16z"/><rect x="3" y="21.5" width="34" height="4" rx="1.5"/><circle cx="1" cy="6" r="2.2"/><circle cx="20" cy="1.6" r="2.2"/><circle cx="39" cy="6" r="2.2"/></svg><span class="av" style="--c:${S.players[i].col}" aria-hidden="true">${S.players[i].name[0]}</span></div>`).join('')}</div>
-<h2 id="ovT" class="ct2">${title}</h2>
+<h2 id="ovT" class="ct2">${title}</h2>${fcBanner()}
 <p class="wsc">Lowest total at the table: <b>${top}</b> points across seven rounds.${won?'':` You finished ${ord(r[0])} with ${me.score}.`}</p>${resultRows(false)}
 <div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>
 ${badgeGrid()}
