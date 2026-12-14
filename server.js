@@ -19,6 +19,7 @@ const PORT = Number(process.argv[2] || process.env.PORT || 8080);
 const ROOT = __dirname;
 const SEATS = 4;
 const IDLE_MS = 30 * 60 * 1000; // a table nobody is connected to closes after 30 minutes
+const QUIET_MS = 9000; // a host silent this long may be replaced by another player at the table
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -30,7 +31,7 @@ const TYPES = {
   '.md': 'text/plain; charset=utf-8',
 };
 
-/** @type {Map<string, {code:string, seats:(null|{name:string,token:string,conn:any})[], started:boolean, touched:number, r?:number, over?:boolean}>} */
+/** @type {Map<string, {code:string, seats:(null|{name:string,token:string,conn:any,last?:number})[], host:number, ep:number, started:boolean, touched:number, r?:number, over?:boolean}>} */
 const rooms = new Map();
 
 function lanUrls() {
@@ -61,6 +62,8 @@ function lobby(room) {
     t: 'lobby',
     code: room.code,
     started: room.started,
+    hs: room.host,
+    ep: room.ep,
     seats: room.seats.map(s => (s ? { name: s.name, online: !!s.conn } : null)),
   };
 }
@@ -101,8 +104,8 @@ async function api(req, res, url) {
   // Open tables: any table whose host is connected and that has a seat a person can take.
   if (route === 'tables' && req.method === 'GET') {
     const tables = [...rooms.values()]
-      .filter(r => r.seats[0] && r.seats[0].conn && r.seats.some(s => !s))
-      .map(r => ({ code: r.code, host: r.seats[0].name, free: r.seats.filter(s => !s).length, started: r.started, r: r.r || 0, over: !!r.over }));
+      .filter(r => r.seats[r.host] && r.seats[r.host].conn && r.seats.some(s => !s))
+      .map(r => ({ code: r.code, host: r.seats[r.host].name, free: r.seats.filter(s => !s).length, started: r.started, r: r.r || 0, over: !!r.over }));
     return send(res, 200, { tables });
   }
 
@@ -116,7 +119,7 @@ async function api(req, res, url) {
     res.write('retry: 1500\n\n');
     seat.conn = res;
     room.touched = Date.now();
-    if (i > 0) push(room.seats[0], { t: 'online', seat: i });
+    if (i !== room.host) push(room.seats[room.host], { t: 'online', seat: i });
     broadcast(room, lobby(room));
     const beat = setInterval(() => res.write(': beat\n\n'), 15000);
     req.on('close', () => {
@@ -124,7 +127,7 @@ async function api(req, res, url) {
       if (seat.conn !== res) return;
       seat.conn = null;
       room.touched = Date.now();
-      if (i > 0) push(room.seats[0], { t: 'offline', seat: i });
+      if (i !== room.host) push(room.seats[room.host], { t: 'offline', seat: i });
       else broadcast(room, { t: 'hostgone' });
       broadcast(room, lobby(room));
     });
@@ -139,7 +142,7 @@ async function api(req, res, url) {
     const name = cleanName(body.name) || 'Host';
     const code = newCode();
     const token = crypto.randomUUID();
-    rooms.set(code, { code, seats: [{ name, token, conn: null }, null, null, null], started: false, touched: Date.now() });
+    rooms.set(code, { code, seats: [{ name, token, conn: null, last: Date.now() }, null, null, null], host: 0, ep: 0, started: false, touched: Date.now() });
     return send(res, 200, { room: code, seat: 0, token });
   }
 
@@ -150,7 +153,7 @@ async function api(req, res, url) {
     const back = findSeat(room, body.token);
     if (back >= 0) return send(res, 200, { room: room.code, seat: back, token: body.token, rejoin: true });
     // after the start, a newcomer takes over a bot's seat
-    const free = room.seats.findIndex((s, i) => i > 0 && !s);
+    const free = room.seats.findIndex((s, i) => i !== room.host && !s);
     if (free < 0) return send(res, 409, { error: 'full' });
     const name = cleanName(body.name) || `Player ${free + 1}`;
     const token = crypto.randomUUID();
@@ -163,29 +166,43 @@ async function api(req, res, url) {
   const from = findSeat(room, body.token);
   if (from < 0) return send(res, 403, { error: 'notseated' });
   room.touched = Date.now();
+  room.seats[from].last = Date.now();
 
   if (route === 'send') {
     // The host may message any seat; everyone else may only message the host.
-    const to = from === 0 ? body.to : 0;
+    const to = from === room.host ? body.to : room.host;
     if (to === 'all') broadcast(room, { from, msg: body.msg }, from);
     else if (Number.isInteger(to) && to >= 0 && to < SEATS) push(room.seats[to], { from, msg: body.msg });
     return send(res, 200, { ok: true });
   }
 
-  if (route === 'info' && from === 0) {
+  if (route === 'info' && from === room.host) {
     room.r = Math.max(0, Math.min(6, body.r | 0));
     room.over = !!body.over;
     return send(res, 200, { ok: true });
   }
 
-  if (route === 'start' && from === 0) {
+  // The host went quiet (closed the app, lost signal): another player takes over running the game.
+  // Only one claim wins: the first one made once the host has been silent long enough.
+  if (route === 'promote') {
+    if (from === room.host) return send(res, 200, { ok: true, ep: room.ep });
+    const h = room.seats[room.host];
+    if (h && h.conn && Date.now() - (h.last || 0) < QUIET_MS) return send(res, 409, { error: 'hostalive' });
+    room.host = from;
+    room.ep++;
+    broadcast(room, { t: 'newhost', seat: from, ep: room.ep });
+    broadcast(room, lobby(room));
+    return send(res, 200, { ok: true, ep: room.ep });
+  }
+
+  if (route === 'start' && from === room.host) {
     room.started = true;
     broadcast(room, lobby(room));
     return send(res, 200, { ok: true });
   }
 
   if (route === 'leave') {
-    if (from === 0) {
+    if (from === room.host) {
       broadcast(room, { t: 'closed' }, 0);
       room.seats.forEach(s => s && s.conn && s.conn.end());
       rooms.delete(room.code);

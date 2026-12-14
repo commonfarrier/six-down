@@ -255,6 +255,7 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 .fcb div{font-size:14px;line-height:1.4}
 .rr .tot{font:800 28px/1 var(--disp);font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
 .rr.me .nm{color:var(--tealink)}
+.sc.pv{color:var(--mute)}
 .stats{display:flex;gap:22px;margin:16px 0 4px;flex-wrap:wrap}
 .stats div{font-size:13px;color:var(--mute)}
 .stats b{display:block;font:800 30px/1 var(--disp);color:var(--ink)}
@@ -685,8 +686,8 @@ function penalize(msg,p=0){
  const P=S.players[p],n=legal(p).length;
  P.score+=PEN;P.pen+=PEN;S.sel=null;S.hint=n>0;
  const full=msg+(n?` The glowing tile${n>1&&new Set(legal(p).map(m=>m.t)).size>1?'s fit':' fits'}.`:'');
- if(p){log(`${who(p)} took a ${PEN}-point penalty.`);fx({k:'pen',p,msg:full});return render()}
- S.myPen++;log(full);
+ if(p){log(S.mp?`${who(p)} made a wrong move.`:`${who(p)} took a ${PEN}-point penalty.`);fx({k:'pen',p,msg:full});return render()}
+ S.myPen++;log(S.mp?`${who(0)} made a wrong move.`:full);
  penFx(full);
  render();
 }
@@ -810,14 +811,17 @@ function drawTop(){
  const rank=ranks();
  $('#seats').innerHTML=S.players.map((p,i)=>{
   const on=S.phase==='play'&&S.turn===i;
-  const st=(S.phase==='start'?'Ready':`${p.hand.length} tile${p.hand.length===1?'':'s'}`)+(p.away?' · away':'')+(p.pen?` <em class="pt">+${p.pen}</em>`:'');
-  return `<div class="seat ${on?'on':''}" style="--c:${p.col}"><span class="av" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}${on?'<span class="sr"> (playing now)</span>':''}</div><span class="ct">${st}</span></div><span class="bulb ${on?'lit':''}" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span><b class="sc" aria-label="score ${p.score}">${p.score}<small>${S.phase==='start'?'points':ord(rank[i])}</small></b></div>`}).join('');
+  const st=(S.phase==='start'?'Ready':`${p.hand.length} tile${p.hand.length===1?'':'s'}`)+(p.away?' · away':'')+(p.pen&&mine(i)?` <em class="pt">+${p.pen}</em>`:'');
+  return `<div class="seat ${on?'on':''}" style="--c:${p.col}"><span class="av" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}${on?'<span class="sr"> (playing now)</span>':''}</div><span class="ct">${st}</span></div><span class="bulb ${on?'lit':''}" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span>${mine(i)?`<b class="sc" aria-label="score ${p.score}">${p.score}<small>${S.phase==='start'||S.mp?'points':ord(rank[i])}</small></b>`:'<b class="sc pv" aria-label="score private">–<small>private</small></b>'}</div>`}).join('');
  $('#status').innerHTML=fmt(S.msg);
  const sb=$('#bSound'),off=store.mute&&!store.music;
  sb.innerHTML=store.music?'<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>':`<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${off?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
 }
-function roundWinners(){if(S.winner!=null)return[S.winner];const l=S.players.map(p=>pipsOf(p.hand)),m=Math.min(...l);return l.map((x,i)=>x===m?i:-1).filter(i=>i>=0)}
+function roundWinners(){if(S.rw)return S.rw;if(S.winner!=null)return[S.winner];const l=S.players.map(p=>pipsOf(p.hand)),m=Math.min(...l);return l.map((x,i)=>x===m?i:-1).filter(i=>i>=0)}
 function ranks(){const sc=S.players.map(p=>p.score);return sc.map(s=>1+sc.filter(x=>x<s).length)}
+/* with friends, scores are private: you see your own, and who won */
+const mine=i=>!S.mp||i===0;
+function gameWinners(){if(S.ow)return S.ow;const r=ranks();return S.players.map((p,i)=>i).filter(i=>r[i]===1)}
 const ord=n=>n+(['th','st','nd','rd'][n]||'th');
 
 /* round splash */
@@ -828,7 +832,7 @@ function showSplash(){
 <p class="e1">Round ${S.r+1} of 7</p>
 <div class="tl">${hTile(S.C,S.C)}</div>
 <h2 id="spT"><span>Double ${WORD[S.C]}</span></h2>
-<p class="e2">${o===0?'You hold':S.players[o].name+' holds'} the ${S.C}-${S.C} and ${o===0?'set':'sets'} it in the centre.${S.r?` You're ${ord(ranks()[0])} on ${S.players[0].score}.`:''}</p>
+<p class="e2">${o===0?'You hold':S.players[o].name+' holds'} the ${S.C}-${S.C} and ${o===0?'set':'sets'} it in the centre.${S.r?(S.mp?` You're on ${S.players[0].score}.`:` You're ${ord(ranks()[0])} on ${S.players[0].score}.`):''}</p>
 <div class="bar" aria-hidden="true"><i></i></div><p class="e3">Tap to start now</p></div>`;
  E.classList.remove('out');E.hidden=false;spOpen=true;$('#ov').hidden=true;lastOv='';
  tone(80,.5,'sine',.25,.95);tone(1300,.03,'square',.03,.95);tone(190,.12,'triangle',.2,.97);
@@ -860,13 +864,13 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 </ol><div class="row"><button class="btn pri" data-a="closeRules">${VIEW.game?'Back to the table':'Got it'}</button></div>`}
 function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd ${store.badges[b.id]?'got':''} ${S.earned.includes(b.id)&&store.badges[b.id]>Date.now()-6e5?'new':''}">${vTile(b.n,b.n)}<div><b>${b.name}</b>${b.d}</div></div>`).join('')}</div>`}
 function resultRows(showTiles){
- const r=ranks(),ord_=S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
- return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.x2&&showTiles?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
+ const r=ranks(),ord_=S.mp?[0]:S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
+ return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${S.mp?'':r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.x2&&showTiles?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
 function fcBanner(){if(!S.fc)return'';const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
 function ovHTML(){
  if(S.rules)return rulesHTML();
  if(!VIEW.game)return '';
- if(NET.mode==='guest'&&NET.hostAway&&S.mp)return `<h2 id="ovT">Waiting for the host</h2><p>${hostName()} lost their connection. The game carries on when they're back.</p><div class="row"><button class="btn" data-a="mpLeave">Leave table</button></div>`;
+ if(NET.mode==='guest'&&NET.hostAway&&S.mp)return `<h2 id="ovT">Waiting for the host</h2><p>${hostName()} lost their connection. If they're not back within ${AWAY_MS/1000} seconds, another player takes over the table and a bot plays their tiles.</p><div class="row"><button class="btn" data-a="mpLeave">Leave table</button></div>`;
  if(S.phase==='start')return '';
  if(false)return `<h2 id="ovT">Six Down</h2>
 <p>Dominoes for four, counting down from the double six to the double zero. Doubles unlock numbers. No hints: play on the wrong end and it costs you 12. Lowest score after seven rounds wins.</p>
@@ -874,16 +878,16 @@ function ovHTML(){
 ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>`:''}
 <div class="row"><button class="btn pri" data-a="new">Deal me in</button>${mpOK()?'<button class="btn" data-a="mpOpen">Play with friends</button>':''}<button class="btn" data-a="rules">How to play</button>${deferred?'<button class="btn" data-a="install">Install app</button>':''}</div>${isIOS&&!standalone?'<p class="sub inst">Play it like an app: tap Share, then Add to Home Screen.</p>':''}`;
  if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of 7 · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
-${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}Pips left in each hand go on the scoreboard, plus any penalties.</p>${resultRows(true)}
+${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}${S.mp?'Pips left in your hand go on your score, plus any penalties. Scores are private: everyone sees only their own.':'Pips left in each hand go on the scoreboard, plus any penalties.'}</p>${resultRows(true)}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal round ${S.r+2}.</p>`:`<div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}`}
- if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=S.players.map((p,i)=>i).filter(i=>r[i]===1),won=r[0]===1,nm=ws.map(i=>i===0?'You':S.players[i].name),top=S.players[ws[0]].score;
+ if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=gameWinners(),won=ws.includes(0),nm=ws.map(i=>i===0?'You':S.players[i].name),top=S.players[ws[0]].score;
  const title=ws.length===1?(ws[0]===0?'You are the overall winner':`${nm[0]} is the overall winner`):`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} share the win`;
  const cols=S.players.map(p=>p.col);
  return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${cols[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>
 <p class="sub">Final standings after the 0-0</p>
 <div class="champ">${ws.map(i=>`<div class="cw"><svg class="crown" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 22 1 6l11 8L20 1l8 13 11-8-2 16z"/><rect x="3" y="21.5" width="34" height="4" rx="1.5"/><circle cx="1" cy="6" r="2.2"/><circle cx="20" cy="1.6" r="2.2"/><circle cx="39" cy="6" r="2.2"/></svg><span class="av" style="--c:${S.players[i].col}" aria-hidden="true">${S.players[i].name[0]}</span></div>`).join('')}</div>
 <h2 id="ovT" class="ct2">${title}</h2>${fcBanner()}
-<p class="wsc">Lowest total at the table: <b>${top}</b> points across seven rounds.${won?'':` You finished ${ord(r[0])} with ${me.score}.`}</p>${resultRows(false)}
+<p class="wsc">${S.mp?`${won?'You won with':'Your total:'} <b>${me.score}</b> points across seven rounds. Everyone else's scores stay private.`:`Lowest total at the table: <b>${top}</b> points across seven rounds.${won?'':` You finished ${ord(r[0])} with ${me.score}.`}`}</p>${resultRows(false)}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to start another game.</p><div class="row"><button class="btn" data-a="home">Home</button><button class="btn" data-a="mpLeave">Leave table</button></div>`:`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>
 ${badgeGrid()}
 <div class="row"><button class="btn pri" data-a="new">Play again</button><button class="btn" data-a="home">Home</button>${NET.mode==='host'?'<button class="btn ghost" data-a="mpLeave">Close table</button>':''}</div>`}`}
@@ -1207,7 +1211,17 @@ const CLOUD={
   if(p[0]==='tables'){
    let a=null;if(m)try{a=JSON.parse(m)}catch(e){}
    if(a)this.ads.set(p[1],a);else this.ads.delete(p[1]);
-   if(NET.mode==='guest'&&p[1]===NET.room){if(a)this.heard=true;else onNet({t:'hostgone'})}
+   if(NET.mode==='guest'&&p[1]===NET.room){
+    if(!a)onNet({t:'hostgone'});
+    else{this.heard=true;if((a.ep|0)>NET.ep)onNet({t:'newhost',seat:a.hs|0,ep:a.ep|0})}
+   }
+   const R=this.room;
+   if(NET.mode==='host'&&R&&p[1]===R.code){
+    // someone took over while this page was away: hand back and sit down as a player
+    if(a&&(a.ep|0)>(R.ep|0)&&(a.hs|0)!==NET.seat)demote(a.hs|0,a.ep|0);
+    // our listing was wiped (an old connection's goodbye) or overwritten by an older host: put it back
+    else if(!a||(a.ep|0)<(R.ep|0))setTimeout(()=>{if(this.room===R)this.ad()},300);
+   }
    return this.list();
   }
   if(p[0]!=='t'||p[1]!==(NET.room||this.code))return;
@@ -1232,17 +1246,19 @@ const CLOUD={
   if(path==='create'){
    const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code;
    do{code=[...crypto.getRandomValues(new Uint8Array(4))].map(n=>A[n%A.length]).join('')}while(this.ads.has(code));
-   const tok=rid();this.room={code,seats:[{name:b.name,tok,on:true},null,null,null],started:false,r:0,over:false};
+   const tok=rid();this.room={code,seats:[{name:b.name,tok,on:true},null,null,null],started:false,r:0,over:false,hs:0,ep:0};
    return{room:code,seat:0,token:tok};
   }
   if(path==='join'){
    const code=String(b.room||'').toUpperCase(),tok=b.token||rid(),mq=this.conn(null);this.code=code;
    const subs=[topic('t',code,'s',tok),topic('t',code,'all'),topic('tables',code)];subs.forEach(t=>mq.sub(t));
    return new Promise((res,rej)=>{
-    const fail=c=>{this.pend=null;subs.forEach(t=>mq.unsub(t));rej(Object.assign(new Error(c),{code:c}))};
-    const tm=setTimeout(()=>fail('nocode'),7000);
-    this.pend=x=>{clearTimeout(tm);if(x.t==='err')return fail(x.error);this.pend=null;res({room:code,seat:x.seat,token:tok,started:x.started})};
-    mq.pub(topic('t',code,'in'),JSON.stringify({a:'join',tok,name:b.name}));
+    // ask again until the host answers: on a busy relay a reply can go missing
+    const ask=()=>mq.pub(topic('t',code,'in'),JSON.stringify({a:'join',tok,name:b.name})),again=setInterval(ask,2000);
+    const fail=c=>{clearInterval(again);this.pend=null;subs.forEach(t=>mq.unsub(t));rej(Object.assign(new Error(c),{code:c}))};
+    const tm=setTimeout(()=>fail('nocode'),12000);
+    this.pend=x=>{clearTimeout(tm);clearInterval(again);if(x.t==='err')return fail(x.error);this.pend=null;res({room:code,seat:x.seat,token:tok,started:x.started})};
+    ask();
    });
   }
   if(path==='start'){this.room.started=true;this.changed();return{ok:true}}
@@ -1253,22 +1269,22 @@ const CLOUD={
   clearInterval(this.beat);clearInterval(this.sweep);clearTimeout(this.ht);
   if(NET.mode==='host'){
    const R=this.room,mq=this.conn({topic:topic('tables',R.code),msg:'',retain:true});
-   R.seats.forEach((s,i)=>{if(s&&i)s.last=Date.now()});
-   mq.sub(topic('t',R.code,'in'));if(mq.up)this.changed();
-   this.sweep=setInterval(()=>this.sweepSeats(),3000);
+   R.seats.forEach((s,i)=>{if(s&&i!==(R.hs|0))s.last=Date.now()});
+   mq.sub(topic('t',R.code,'in'));mq.sub(topic('tables',R.code));if(mq.up)this.changed();
+   this.sweep=setInterval(()=>this.sweepSeats(),1000);
   }else{
    const c=NET.room,mq=this.conn(null);this.code=c;
    [topic('t',c,'s',NET.token),topic('t',c,'all'),topic('tables',c)].forEach(t=>mq.sub(t));
    if(mq.up)this.say({a:'hello'});
-   this.beat=setInterval(()=>this.say({a:'beat'}),5000);
+   this.beat=setInterval(()=>this.say({a:'beat'}),3000);
    this.heard=false;this.ht=setTimeout(()=>{if(!this.heard&&NET.mode==='guest'&&online())mpGone('lost')},12000);
   }
  },
  send(msg,to){
   if(NET.mode==='guest')return this.say({a:'act',msg});
   const R=this.room;if(!R)return;
-  if(to==='all')this.mq?.pub(topic('t',R.code,'all'),JSON.stringify({from:0,msg}));
-  else if(R.seats[to])this.to(R.seats[to].tok,{from:0,msg});
+  if(to==='all')this.mq?.pub(topic('t',R.code,'all'),JSON.stringify({from:NET.seat,msg}));
+  else if(R.seats[to])this.to(R.seats[to].tok,{from:NET.seat,msg});
  },
  leave(){
   if(NET.mode==='host'&&this.room){const c=this.room.code;this.mq?.pub(topic('t',c,'all'),JSON.stringify({t:'closed'}));this.mq?.pub(topic('tables',c),'',true)}
@@ -1279,40 +1295,53 @@ const CLOUD={
   let i=R.seats.findIndex(s=>s&&s.tok===x.tok);
   if(x.a==='join'){
    if(i<0){
-    i=R.seats.findIndex((s,j)=>j>0&&!s);
+    i=R.seats.findIndex((s,j)=>j!==(R.hs|0)&&!s);
     if(i<0)return this.to(x.tok,{t:'err',error:'full'});
     R.seats[i]={name:String(x.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,12)||`Player ${i+1}`,tok:x.tok};
    }
    Object.assign(R.seats[i],{on:true,last:Date.now()});
    this.to(x.tok,{t:'joined',seat:i,started:R.started});onNet({t:'online',seat:i});this.changed();return;
   }
-  if(i<1)return;
-  const st=R.seats[i],was=st.on;st.last=Date.now();
+  if(i<0||i===(R.hs|0))return;
+  const st=R.seats[i],was=st.on;
   if(x.a==='leave'){R.seats[i]=null;return this.changed()}
-  if(x.a==='bye'){st.on=false;return this.changed()}
+  if(x.a==='bye'){st.bye=Date.now();return} // closing the app: away 10 s from now, unless they're back first
+  st.last=Date.now();st.bye=0;
   st.on=true;
   if(!was||x.a==='hello'){onNet({t:'online',seat:i});this.changed()}
   if(x.a==='act')onNet({from:i,msg:x.msg||{}});
  },
  sweepSeats(){
   const R=this.room;if(!R)return;let ch=false;
-  R.seats.forEach((s,i)=>{if(i&&s&&s.on&&Date.now()-s.last>20000){s.on=false;ch=true}});
+  const now=Date.now();
+  R.seats.forEach((s,i)=>{if(i!==(R.hs|0)&&s&&s.on&&(s.bye?now-s.bye>=AWAY_MS:now-s.last>AWAY_MS+2000)){s.on=false;ch=true}});
   if(ch)this.changed();
  },
  changed(){
   const R=this.room;if(!R)return;
-  const L={t:'lobby',code:R.code,started:R.started,seats:R.seats.map((s,i)=>s?{name:s.name,online:!i||!!s.on}:null)};
+  const L={t:'lobby',code:R.code,started:R.started,hs:R.hs|0,ep:R.ep|0,seats:R.seats.map((s,i)=>s?{name:s.name,online:i===(R.hs|0)||!!s.on}:null)};
   this.mq?.pub(topic('t',R.code,'all'),JSON.stringify(L));this.ad();onNet(L);
  },
  ad(){
   const R=this.room;if(!R||!this.mq)return;
-  this.mq.pub(topic('tables',R.code),JSON.stringify({code:R.code,host:R.seats[0].name,free:R.seats.filter(s=>!s).length,started:R.started,r:R.r|0,over:!!R.over}),true);
+  this.mq.pub(topic('tables',R.code),JSON.stringify({code:R.code,host:R.seats[R.hs|0]?.name||'Host',hs:R.hs|0,ep:R.ep|0,free:R.seats.filter(s=>!s).length,started:R.started,r:R.r|0,over:!!R.over}),true);
+ },
+ /* a player takes over hosting: the snapshot they were sent has every seat's token */
+ promote(seats,oldHs){
+  const code=NET.room;this.close();
+  this.room={code,seats:seats.map((s,i)=>s&&{name:s.name,tok:s.tok,on:i!==oldHs,last:Date.now()}),started:true,r:S.r,over:S.phase==='over',hs:NET.seat,ep:NET.ep};
+  this.open();
+  this.mq.pub(topic('t',code,'all'),JSON.stringify({t:'newhost',seat:NET.seat,ep:NET.ep}));
  },
 };
 addEventListener('pagehide',()=>{if(online()&&NET.mode==='guest')CLOUD.say({a:'bye'})});
 
 /* local-network multiplayer: the host's browser runs the game, everyone else sees their own seat */
-const NET={mode:'solo',via:'lan',lan:false,cloud:false,urls:[],fx:[],sent:{},q:{},lobby:null,hostAway:false};
+const NET={mode:'solo',via:'lan',lan:false,cloud:false,urls:[],fx:[],sent:{},q:{},lobby:null,hostAway:false,hs:0,ep:0,heard:{},off:{},heardHost:0,full:null};
+/* a player who has been silent this long (app closed, phone locked, signal gone) is replaced by a bot */
+const AWAY_MS=10000;
+/* the game runs on the host's phone with the host at index 0; seat numbers on the wire are absolute */
+const A4=l=>(l+(NET.seat||0))%4,L4=a=>(a-(NET.seat||0)+4)%4,botName=a=>a?CAST[a].name:'Ama';
 const mpOK=()=>NET.lan||NET.cloud,online=()=>NET.via==='cloud';
 const UI={v:null,err:'',code:'',msg:''};
 const SK='sixdown.mp';
@@ -1335,11 +1364,12 @@ function netSend(msg,to=0){
 function saveSess(){
  try{
   if(NET.mode==='solo'){sessionStorage.removeItem(SK);sessionStorage.removeItem(SK+'S');return}
-  sessionStorage.setItem(SK,JSON.stringify({mode:NET.mode,via:NET.via,room:NET.room,seat:NET.seat,token:NET.token,urls:NET.urls,lobby:NET.lobby,croom:NET.mode==='host'&&online()?CLOUD.room:null}));
+  sessionStorage.setItem(SK,JSON.stringify({mode:NET.mode,via:NET.via,room:NET.room,seat:NET.seat,token:NET.token,urls:NET.urls,lobby:NET.lobby,hs:NET.hs,ep:NET.ep,croom:NET.mode==='host'&&online()?CLOUD.room:null}));
   if(NET.mode==='host'&&S.mp)sessionStorage.setItem(SK+'S',JSON.stringify({...S,rules:false,sel:null}));
  }catch(e){}
 }
 function connect(){
+ NET.heardHost=Date.now();
  if(online())return CLOUD.open();
  NET.es?.close();
  const es=new EventSource(`mp/events?room=${NET.room}&token=${encodeURIComponent(NET.token)}`);NET.es=es;
@@ -1360,9 +1390,20 @@ function guestSent(){const st=S.stamp;S.sent=st;setTimeout(()=>{if(S.sent===st)S
 const stampOf=()=>`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}:${S.players.map(p=>p.pen).join('.')}`;
 /* what one seat is allowed to see: their own tiles, everyone's counts, the shared table */
 function viewFor(seat){
- const rot=i=>i==null?i:(i-seat+4)%4,reveal=S.phase==='round'||S.phase==='over';
- const players=[0,1,2,3].map(j=>{const a=(j+seat)%4,P=S.players[a];return{...P,name:a===seat?'You':(P.nick||P.name),human:a===seat,remote:false,hand:a===seat||reveal?P.hand:P.hand.map(()=>[0,0])}});
- return{...S,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick,stamp:stampOf()};
+ const rot=i=>i==null?i:(i-seat+4)%4,end=S.phase==='round'||S.phase==='over';
+ const players=[0,1,2,3].map(j=>{const a=(j+seat)%4,P=S.players[a],me=a===seat;
+  return{...P,name:me?'You':(P.nick||P.name),human:me,remote:false,hand:me?P.hand:P.hand.map(()=>[0,0]),
+   ...(me?{}:{score:null,hist:[],pen:0,last:null,raw:null,prev:null,x2:false})}});
+ const win=end?{rw:roundWinners().map(rot),...(S.phase==='over'?{ow:gameWinners().map(rot),place:ranks()[seat]}:{})}:{};
+ return{...S,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick,stamp:stampOf(),...win};
+}
+/* what a player's own view leaves out, kept in case the host disappears and they carry the game on:
+   everyone's tiles, who is connected, and (online) the seat keys */
+function extraFor(seat){
+ const at=j=>S.players[(j+seat)%4];
+ return{h:[0,1,2,3].map(j=>at(j).hand),r:[0,1,2,3].map(j=>j>0&&(j+seat)%4!==0&&!!at(j).remote?1:0),j:[0,1,2,3].map(j=>(j+seat)%4===0||at(j).joined?1:0),
+  sc:[0,1,2,3].map(j=>{const P=at(j);return{score:P.score,hist:P.hist,pen:P.pen,last:P.last,raw:P.raw,prev:P.prev,x2:P.x2}}),
+  room:online()&&CLOUD.room?CLOUD.room.seats.map(s=>s&&{name:s.name,tok:s.tok}):null};
 }
 function sync(){
  const ev=NET.fx;NET.fx=[];
@@ -1370,27 +1411,43 @@ function sync(){
  if(NET.info!==info){NET.info=info;mpApi('info',{room:NET.room,token:NET.token,r:S.r,over:S.phase==='over'}).catch(()=>{})}
  for(let s=1;s<4;s++){
   const P=S.players[s];if(!P.remote)continue;
-  const v=viewFor(s),js=JSON.stringify(v),f=ev.map(e=>e.p==null?e:{...e,p:(e.p-s+4)%4});
+  const v=viewFor(s),x=extraFor(s),js=JSON.stringify([v,x]),f=ev.map(e=>e.p==null?e:{...e,p:(e.p-s+4)%4});
   if(js===NET.sent[s]&&!f.length)continue;
-  NET.sent[s]=js;netSend({t:'state',v,f},s);
+  NET.sent[s]=js;netSend({t:'state',v,f,x},A4(s));
  }
  saveSess();
 }
 function onNet(m){
  if(m.from!=null){
   if(NET.mode==='host')return onAction(m.from,m.msg||{});
-  if(m.from===0&&m.msg&&m.msg.t==='state')onState(m.msg);
+  if(m.from!==NET.hs||!m.msg)return;
+  NET.heardHost=Date.now();
+  if(NET.hostAway&&S.mp){NET.hostAway=false;lastOv='';render()}
+  if(m.msg.t==='state')onState(m.msg);
   return;
  }
+ if(m.t==='newhost'){
+  if((m.ep|0)<NET.ep||NET.mode==='solo')return;
+  NET.ep=m.ep|0;
+  if(NET.mode==='host'){if(m.seat!==NET.seat)demote(m.seat,m.ep|0);return}
+  if(m.seat===NET.seat)return; // our own claim: promote() finishes the job
+  NET.hs=m.seat;NET.heardHost=Date.now();NET.hostAway=false;netSend({a:'hello'});saveSess();lastOv='';return render();
+ }
  if(m.t==='lobby'){
+  if(m.ep!=null&&(m.ep|0)<NET.ep)return; // from a host who has since been replaced
+  if(m.ep!=null)NET.ep=m.ep|0;
+  const hs=m.hs|0;
+  if(NET.mode==='host'&&hs!==NET.seat)return demote(hs,NET.ep);
+  NET.hs=hs;
   NET.lobby=m;
+  if(NET.mode==='host'&&!online())m.seats.forEach((st,a)=>{if(st)seatOn(st,a)}); // start the clock for anyone who just dropped
   if(!S.mp)lobbySeats();
   if(NET.mode==='host'&&S.mp)reconcile();
-  if(NET.mode==='guest')NET.hostAway=!m.seats[0]?.online;
+  if(NET.mode==='guest'&&S.mp&&!m.seats[hs]?.online)NET.hostAway=true;
   lastOv='';render();saveSess();return;
  }
- if(m.t==='online'&&NET.mode==='host'){NET.sent[m.seat]=null;return}
- if(m.t==='hostgone'&&NET.mode==='guest'){NET.hostAway=true;lastOv='';return render()}
+ if(m.t==='online'&&NET.mode==='host'){NET.sent[L4(m.seat)]=null;NET.heard[m.seat]=Date.now();return}
+ if(m.t==='hostgone'&&NET.mode==='guest'){if(S.mp&&Date.now()-NET.heardHost>3500){NET.hostAway=true;lastOv='';render()}return}
  if(m.t==='closed')mpGone('closed');
 }
 /* host: a seat's connection came or went; bots cover anyone who drops out */
@@ -1399,34 +1456,96 @@ function lobbySeats(){
  const L=NET.lobby?.seats||[];
  S.players=[0,1,2,3].map(j=>{const a=(j+(NET.seat||0))%4,st=L[a];return{...CAST[a],name:a===NET.seat?'You':st?st.name:CAST[a].name,human:a===NET.seat,hand:[],score:0,hist:[]}});
 }
+/* Wi-Fi: a closed app drops its connection, and the 10 s count from then; a locked or frozen phone
+   keeps the connection but stops its heartbeat, and counts as away 10 s after the last one */
+function seatOn(st,a){
+ if(!st)return false;
+ if(online())return !!st.online;
+ const now=Date.now();
+ if(st.online){NET.off[a]=0;return now-(NET.heard[a]||0)<AWAY_MS+2000}
+ if(!NET.off[a])NET.off[a]=now;
+ return now-NET.off[a]<AWAY_MS;
+}
 function reconcile(){
  let changed=false;
- NET.lobby.seats.forEach((st,i)=>{
-  if(!i)return;const P=S.players[i];
+ NET.lobby.seats.forEach((st,a)=>{
+  const i=L4(a);if(!i)return;const P=S.players[i],bn=botName(a),on=seatOn(st,a);
   if(st&&!P.joined){
-   const bot=CAST[i].name;Object.assign(P,{joined:true,name:st.name,nick:st.name,remote:!!st.online,away:!st.online,fresh:!st.online});
-   NET.sent[i]=null;changed=true;log(`${who(i)} joined and takes over ${bot}'s seat.`);return;
+   Object.assign(P,{joined:true,name:st.name,nick:st.name,remote:on,away:!on,fresh:!on});
+   NET.sent[i]=null;changed=true;log(`${who(i)} joined and takes over ${P.bot||bn}'s seat.`);return;
   }
   if(!st&&P.joined){
-   const nm=P.nick;Object.assign(P,{joined:false,remote:false,away:false,name:CAST[i].name,nick:CAST[i].name});
-   changed=true;log(`${nm} left the table. ${CAST[i].name} plays the seat again.`);return;
+   const nm=P.nick;Object.assign(P,{joined:false,remote:false,away:false,name:bn,nick:bn});
+   changed=true;log(`${nm} left the table. ${bn} plays the seat again.`);return;
   }
-  if(!st)return;
-  const on=!!st.online;if(P.remote===on)return;
+  if(!st||P.remote===on)return;
   P.remote=on;P.away=!on;changed=true;if(on)NET.sent[i]=null;
   if(P.fresh){P.fresh=false;if(on)return}
-  log(on?`${who(i)} is back.`:`${who(i)} dropped out. A bot plays for them until they're back.`);
+  log(on?`${who(i)} is back.`:`${who(i)} has been away for ${AWAY_MS/1000} seconds. A bot plays for them until they're back.`);
  });
  if(changed&&S.phase==='play')step();
+ return changed;
 }
+/* a guest takes over the game when the host has gone quiet */
+async function promote(){
+ if(NET.promoting||!NET.full)return;NET.promoting=true;
+ const {v,x}=NET.full,oldHs=NET.hs;
+ try{
+  if(online())NET.ep++;
+  else NET.ep=(await mpApi('promote',{room:NET.room,token:NET.token})).ep|0;
+ }catch(e){NET.promoting=false;NET.heardHost=Date.now();return} // the host answered, or someone else took over
+ NET.promoting=false;
+ if(NET.mode!=='guest'||!S.mp)return;
+ const s=JSON.parse(JSON.stringify(v)),room=x.room,ho=L4(oldHs);
+ s.players.forEach((p,j)=>{p.hand=x.h[j];p.remote=!!x.r[j];p.joined=!!x.j[j];if(x.sc)Object.assign(p,x.sc[j])});
+ for(const k of ['stamp','me','host','sent','rw','ow','place'])delete s[k];Object.assign(s,{sel:null,hint:false,log:[],rules:false});
+ Object.assign(s.players[ho],{remote:false,away:true,joined:true});
+ Object.assign(s.players[0],{human:true,remote:false,away:false});
+ gen++;botFor=null;S=s;S.mp=true;
+ Object.assign(NET,{mode:'host',hs:NET.seat,sent:{},fx:[],full:null,hostAway:false,heard:{}});
+ [0,1,2,3].forEach(a=>{if(a!==oldHs)NET.heard[a]=Date.now()});NET.off={[oldHs]:Date.now()-AWAY_MS};
+ if(NET.lobby){NET.lobby={...NET.lobby,hs:NET.seat,ep:NET.ep};if(NET.lobby.seats[oldHs])NET.lobby.seats[oldHs]={...NET.lobby.seats[oldHs],online:false}}
+ if(online())CLOUD.promote(room||[],oldHs);
+ log(`${who(ho)} has been away for ${AWAY_MS/1000} seconds, so a bot plays for them. ${who(0)} is hosting the table now.`);
+ saveSess();lastOv='';
+ if(S.phase==='intro')beginRound();else if(S.phase==='play')step();else render();
+}
+/* this page was the host, but another player took over while it was away: sit back down as a player */
+function demote(hs,ep){
+ gen++;botFor=null;
+ Object.assign(NET,{mode:'guest',hs,ep:Math.max(NET.ep,ep|0),hostAway:true,heardHost:Date.now(),full:null,sent:{},fx:[]});
+ if(online()){CLOUD.close();CLOUD.open()}
+ try{sessionStorage.removeItem(SK+'S')}catch(e){}
+ saveSess();netSend({a:'hello'});lastOv='';render();
+}
+/* heartbeats: the host's tell everyone the game is alive; guests' tell the host they're still here */
+setInterval(()=>{
+ if(NET.mode==='host'&&S.mp)netSend({t:'hb'},'all');
+ else if(NET.mode==='guest'&&!online())netSend({a:'beat'});
+},3000);
+setInterval(()=>{if(NET.mode==='host'&&S.mp&&!online()&&NET.lobby&&reconcile()&&S.phase!=='play')render()},1000);
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(NET.mode==='guest')NET.heardHost=Date.now()});
+setInterval(()=>{
+ if(NET.mode!=='guest'||!S||!S.mp||document.hidden)return;
+ const quiet=Date.now()-NET.heardHost,up=online()?!!CLOUD.mq?.up:!!NET.es&&NET.es.readyState===1;
+ if(!up)return; // our own connection is down: it's not the host's fault
+ if(quiet>5000&&!NET.hostAway){NET.hostAway=true;lastOv='';render()}
+ if(!NET.full||quiet<AWAY_MS)return;
+ // the first player still at the table takes over; the others wait a little longer in turn
+ let k=0;NET.full.x.r.forEach((on,j)=>{if(on&&A4(j)<NET.seat)k++});
+ if(quiet>=AWAY_MS+4000*k)promote();
+},1000);
 /* host: a move from another device */
 function onAction(from,a){
- const P=S&&S.mp&&S.players[from];if(!P)return;
- if(a.a==='hello'){NET.sent[from]=null;return render()}
- if(S.phase!=='play'||S.turn!==from||!P.remote)return;
+ NET.heard[from]=Date.now();
+ const l=L4(from),P=S&&S.mp&&S.players[l];if(!P||!l)return;
+ if(a.a==='hello'){NET.sent[l]=null;if(NET.lobby&&reconcile()&&S.phase!=='play')render();return render()}
+ if(a.a==='beat'){if(!P.remote&&P.joined&&NET.lobby&&reconcile()&&S.phase!=='play')render();return}
+ if(S.phase!=='play'||S.turn!==l||!P.remote)return;
  if(a.st!==stampOf())return; // made on a table that has moved on since
- if(a.a==='play'){const k=a.k|0,ti=a.ti|0;if(k<0||k>3||!P.hand[ti])return;tryPlay(ti,k,from)}
- else if(a.a==='knock')knock(from);
+ if(a.a==='play'){const k=a.k|0,ti=a.ti|0;if(k<0||k>3||!P.hand[ti])return;tryPlay(ti,k,l)}
+ else if(a.a==='knock')knock(l);
 }
 /* guest: a fresh view from the host */
 function onState(m){
@@ -1434,7 +1553,8 @@ function onState(m){
  v.sel=old&&old.mp&&sameHand&&v.turn===0?old.sel:null;
  v.rules=!!(old&&old.mp&&old.rules);
  if(v.mp&&!(old&&old.mp)){VIEW.game=true;VIEW.tab='tables'}
- if(old&&old.mp&&old.phase!=='over'&&v.phase==='over'){const sc=v.players.map(p=>p.score);recordGame(sc[0],1+sc.filter(x=>x<sc[0]).length,true)}
+ if(old&&old.mp&&old.phase!=='over'&&v.phase==='over')recordGame(v.players[0].score,v.place||((v.ow||[]).includes(0)?1:4),true);
+ if(m.x)NET.full={v,x:m.x};
  S=v;UI.v=null;
  if(spOpen&&S.phase!=='intro'){spOpen=false;const E=$('#sp');E.classList.add('out');setTimeout(()=>{if(!spOpen){E.hidden=true;E.innerHTML=''}},380)}
  render();
@@ -1449,7 +1569,7 @@ function onState(m){
  }
  saveSess();
 }
-function toSolo(){NET.es?.close();NET.es=null;CLOUD.close();NET.mode='solo';NET.hostAway=false;NET.sent={};NET.fx=[];saveSess();gen++;botFor=null;S=demo();spOpen=false;$('#sp').hidden=true;lastOv=''}
+function toSolo(){NET.es?.close();NET.es=null;CLOUD.close();NET.mode='solo';NET.hostAway=false;NET.full=null;NET.hs=0;NET.ep=0;NET.heard={};NET.off={};NET.sent={};NET.fx=[];saveSess();gen++;botFor=null;S=demo();spOpen=false;$('#sp').hidden=true;lastOv=''}
 function mpGone(kind){toSolo();UI.v='msg';UI.msg=kind;VIEW.game=false;VIEW.tab='tables';render()}
 async function mpLeave(){const room=NET.room,token=NET.token;VIEW.game=false;VIEW.tab='tables';if(online()){CLOUD.leave();toSolo();UI.v='home';render();return}toSolo();UI.v='home';render();try{await mpApi('leave',{room,token})}catch(e){}}
 function readName(){
@@ -1482,7 +1602,7 @@ async function mpJoin(){
 }
 function mpSeats(){
  const L=NET.lobby?.seats||[];
- return [0,1,2,3].map(i=>{const st=L[i];if(!i)return{name:st?.name||store.name||'Host'};return st?{name:st.name,remote:!!st.online,away:!st.online,joined:true}:{name:CAST[i].name}});
+ return [0,1,2,3].map(l=>{const a=A4(l),st=L[a];if(!l)return{name:st?.name||store.name||'Host'};const on=seatOn(st,a);return st?{name:st.name,remote:on,away:!on,joined:true}:{name:botName(a)}});
 }
 async function mpStart(){
  try{await mpApi('start',{room:NET.room,token:NET.token})}catch(e){}
@@ -1491,7 +1611,7 @@ async function mpStart(){
 function seatRows(){
  const L=NET.lobby?.seats||[];
  return `<ol class="lseats">${[0,1,2,3].map(i=>{const st=L[i],me=i===NET.seat,nm=st?st.name:CAST[i].name;
-  const tag=!st?'Bot':i===0?'Host':st.online?'Joined':'Reconnecting';
+  const tag=!st?'Bot':i===(NET.lobby?.hs|0)?'Host':st.online?'Joined':'Reconnecting';
   return `<li class="${st?'':'open'}" style="--c:${CAST[i].col}"><span class="av" aria-hidden="true">${esc(nm[0])}</span><span class="nm">${esc(nm)}${me?' <span class="you">(you)</span>':''}</span><span class="st ${st&&st.online&&i?'on':''}">${tag}</span></li>`}).join('')}</ol>`;
 }
 function lobbyHTML(){
@@ -1624,7 +1744,7 @@ function qrSVG(text){
  let d='';for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(M[y][x])d+=`M${x+4} ${y+4}h1v1h-1z`;
  return `<svg class="qr" viewBox="0 0 ${N+8} ${N+8}" shape-rendering="crispEdges" role="img" aria-label="QR code that opens the join link"><rect width="${N+8}" height="${N+8}" fill="#fff"/><path d="${d}" fill="#17110e"/></svg>`;
 }
-const hostName=()=>esc(S.host||NET.lobby?.seats?.[0]?.name||'the host');
+const hostName=()=>esc(S.host||NET.lobby?.seats?.[NET.hs]?.name||'the host');
 
 /* app install + offline */
 let deferred=null;
@@ -1660,7 +1780,7 @@ fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
  if(!j||!j.ok)return goOnline();
  NET.lan=true;NET.urls=j.urls||[];if(NET.mode==='solo')NET.via='lan';mpReady();
 }).catch(goOnline);
-if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW};
+if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW,CLOUD};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

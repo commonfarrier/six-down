@@ -30,6 +30,11 @@ Open https://commonfarrier.github.io/six-down/ on each phone and open the **Tabl
 
 The host's phone runs the game. The messages between phones pass through HiveMQ's free public MQTT broker (`broker.hivemq.com`), so there's no server of our own to run. The broker is public and unencrypted inside its WebSocket connection: someone who knows how could watch a table's messages, including hands. That's fine for a friendly game, but don't use it for anything private, and expect the odd hiccup from a free service.
 
+### At a table with friends
+
+- **Scores are private.** Each player sees only their own points. Everyone sees who won each round and who won the game.
+- **Nobody holds the game up.** If a player closes the app or loses signal for 10 seconds, a bot plays their tiles until they're back. If the host goes, another player's phone takes over running the game, and a bot plays the host's seat. When the host comes back, they sit down in their own seat as a player.
+
 ## Play with friends on your Wi-Fi (no internet needed)
 
 Up to four people can play together, each on their own phone or laptop, as long as everyone is on the same Wi-Fi. Bots take any empty seats, so two people get two bots.
