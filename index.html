@@ -87,6 +87,24 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #allB:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #allB[hidden]{display:none}
 .rr .nm small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+#coach{margin:0 10px 10px;background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px 12px;box-shadow:0 8px 24px #00000059;position:relative;z-index:2}
+#coach[hidden]{display:none}
+#coach .ch{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#coach .ch b{font:800 21px/1.1 var(--disp);letter-spacing:.01em}
+#coach .n{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+#coach p{margin:6px 0 2px;font-size:15px;line-height:1.45}
+#coach p.err{color:light-dark(#9c2118,#ff9d8a)}
+#coach p.ok{color:var(--tealink)}
+#coach .n{display:flex;align-items:center;gap:12px}
+#coach .lk{font-size:14px;min-height:36px;min-width:44px;padding:0 2px}
+/* short screens: the players bar steps aside during the tutorial so the board keeps its room */
+@media (max-height:700px){body.tut #seats{display:none}}
+/* very short screens: the header steps aside too; Skip in the coach card is the way out */
+@media (max-height:600px){body.tut{grid-template-rows:minmax(0,1fr) auto}body.tut>header{display:none}}
+@media (max-height:700px){#coach{margin:0 8px 8px;padding:8px 12px 10px}#coach .ch b{font-size:18px}#coach p{font-size:14px;line-height:1.4;margin-top:4px}#coach .lk{min-height:32px}}
+#bPass.cue{border-color:var(--teal);box-shadow:0 0 0 3px #1ab3a566;animation:cue 1.2s ease-in-out infinite}
+@keyframes cue{50%{box-shadow:0 0 0 7px #1ab3a500}}
+.recap{margin:4px 0 14px;padding-left:20px;display:grid;gap:6px}
 #status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #status b{color:#7fe6dc;font-weight:600}
 #status b.pn{color:#ff9d8a}
@@ -492,6 +510,7 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
  <section id="table" aria-label="Table">
     <svg id="board" role="group" aria-label="Board" preserveAspectRatio="xMidYMid meet"></svg>
     <button id="allB" hidden>Back to the open ends</button>
+  <div id="coach" hidden aria-live="polite"></div>
   <p id="status" aria-live="polite"></p>
   <div id="pen" aria-hidden="true">+12</div>
  </section>
@@ -767,6 +786,88 @@ const pipsOf=h=>h.reduce((s,t)=>s+t[0]+t[1],0);
 function log(m){S.log.unshift(m);S.log.length=Math.min(S.log.length,40);S.msg=m}
 function later(fn,ms){const g=gen;setTimeout(()=>{if(g===gen)fn()},ms)}
 
+/* Tutorial: a scripted practice round on the real table. The opponents' moves are fixed so each step sets up
+   exactly the situation it teaches, and every move in it is legal under the real rules. Mistakes cost nothing
+   here: the coach explains them and lights up what fits. */
+const TUT=[
+ {t:'Close the circle',d:'The round opens on the 6-6 in the centre. Each of its four sides needs a tile with a 6. Drag your 6-2 onto a side, or tap it and then tap a side.',
+  ok:"That's one side. Watch the others fill the rest and close the circle.",
+  seq:[[1,[6,5],'empty'],[2,[6,4],'empty'],[3,[6,1],'empty']]},
+ {t:'Doubles unlock numbers',d:"Every number starts locked, except the round's double. Your end shows a 2, and twos are locked, so only the 2-2 can go there. Play it to open twos.",
+  ok:'Twos are open now, for everyone, on any end. The others open their numbers with doubles too.',
+  seq:[[1,[5,5],'n'],[2,[4,4],'s'],[3,[1,1],'d']]},
+ {t:'Play on an open number',d:'Twos, fives, fours and ones are open. Find the tile that fits and play it. In a real game there are no hints, and a tile on the wrong end costs 12 points.',
+  ok:"That end shows a 3 now, and threes are still locked because the 3-3 isn't down.",
+  seq:[[1,[5,1],'n'],[2,[4,5],'s'],[3,[1,4],'d']]},
+ {t:'Knock when nothing fits',d:"None of your tiles fit any end. Press Knock to pass your turn. It's free when nothing fits, but costs 12 if a tile could have gone down.",
+  ok:'You knocked, for free. Watch the others.',
+  seq:[[1,[1,0],'n'],[2,[5,2],'s'],[3,[4,2],'d']]},
+ {t:'Go out',d:'A double can go on its own number even while that number is locked. Play your 0-0 on the end showing 0, then your last tile.',
+  ok:'Zeros are open now. One tile left.',
+  seq:[[1,[2,1],'s'],[2,null],[3,[1,3],'s']],
+  then:'Your 0-3 fits on the open 0 end. Play it to go out.'}];
+function startTut(){
+ if(NET.mode!=='solo')return;
+ if(liveGame()&&!S.tut&&!confirm('Start the practice round? The game you have going will end.'))return;
+ gen++;botFor=null;VIEW.game=true;VIEW.allB=false;
+ const players=blankPlayers(),H=[[[0,0],[0,3],[2,2],[2,3],[2,6]],[[6,5],[5,5],[5,1],[1,0],[2,1],[3,4]],[[6,4],[4,4],[4,5],[5,2],[6,3]],[[6,1],[1,1],[1,4],[4,2],[1,3],[0,5]]];
+ players.forEach((p,i)=>p.hand=H[i].map(t=>[...t]));
+ S={...demo(),phase:'play',r:0,C:6,arms:[[],[],[],[]],opened:Array(7).fill(false),players,turn:0,opener:1,passes:0,sel:null,last:{c:1},fc:null,winner:null,
+  hint:true,log:[],msg:'',myPen:0,mp:false,story:null,len:7,skill:1,tut:{i:0,arm:{},msg:null,busy:false,half:false}};
+ S.opened[6]=true;log(`${who(1)} set down the 6-6.`);
+ render();musicStart();
+}
+function tutWrong(h){const T=S.tut;T.msg={err:1,h};S.sel=null;S.hint=true;tone(140,.3,'sawtooth',.05);buzz([30,40,30]);render()}
+function tutPlay(ti,k){
+ const T=S.tut,t=S.players[0].hand[ti];if(!t||S.turn!==0||T.busy)return;
+ if(T.i===3)return tutWrong(`Nothing fits there: ${whyWrong(t,k)} This turn, press Knock.`);
+ if(!canPlay(t,k))return tutWrong(`Not there: ${whyWrong(t,k)} In a real game that's +${PEN} points, and the tile stays in your hand.`);
+ if(T.i===0)T.arm.me=k;
+ const last=S.players[0].hand.length===1;
+ T.msg=null;S.hint=false;play(0,ti,k);
+ if(!last)tutNext();
+}
+function tutKnock(){
+ const T=S.tut;if(S.turn!==0||T.busy)return;
+ if(legal(0).length)return tutWrong(`A tile fits, so you can't knock. In a real game that's +${PEN}. The glowing tile fits.`);
+ log(`${who(0)} knocked.`);knockAll(0);S.turn=1;tutNext();
+}
+/* after your move: show what it did, let the others take their scripted turns, then set up the next step */
+function tutNext(){
+ const T=S.tut,st=TUT[T.i],g=gen,half=T.i===4&&!T.half,seq=st.seq;
+ T.busy=true;T.msg={ok:1,h:st.ok};render();
+ let n=0;
+ const go=()=>{
+  if(g!==gen||!S.tut)return;
+  if(n>=seq.length){
+   T.busy=false;S.turn=0;
+   if(half){T.half=true;T.msg={h:st.then}}else{T.i++;T.msg=null;S.hint=T.i<2}
+   return render();
+  }
+  const [p,tile,arm]=seq[n++];S.turn=p;
+  if(!tile){log(`${who(p)} knocked.`);knockAll(p);render()}
+  else{
+   const P=S.players[p],ti=P.hand.findIndex(x=>(x[0]===tile[0]&&x[1]===tile[1])||(x[0]===tile[1]&&x[1]===tile[0]));
+   const k=arm==='empty'?S.arms.findIndex(a=>!a.length):T.arm[arm];
+   if(arm==='empty')T.arm[['','n','s','d'][p]]=k;
+   play(p,ti,k);
+  }
+  setTimeout(go,800);
+ };
+ setTimeout(go,900);
+}
+function tutDone(){
+ if(!S.tut)return;
+ S.phase='over';S.tut.done=true;store.tut=Date.now();save();sWin();cgHappy();render();
+}
+function drawCoach(){
+ const C=$('#coach'),T=S&&S.tut;
+ document.body.classList.toggle('tut',!!(T&&VIEW.game&&S.phase==='play'));
+ if(!T||!VIEW.game||S.phase!=='play'){if(!C.hidden){C.hidden=true;C.innerHTML='';C.dataset.h=''}return}
+ const st=TUT[T.i],m=T.msg;
+ const h=`<div class="ch"><b>${st.t}</b><span class="n">${T.i+1} of ${TUT.length}<button class="lk" data-a="tutSkip" aria-label="Skip the tutorial">Skip</button></span></div><p class="${m?m.err?'err':m.ok?'ok':'':''}">${m?m.h:st.d}</p>`;
+ if(C.dataset.h!==h){C.innerHTML=h;C.dataset.h=h}C.hidden=false;
+}
 const LEN=()=>S.len||7;
 function newGame(cfg,ch){
  gen++;botFor=null;VIEW.game=true;
@@ -797,7 +898,7 @@ function step(){
  if(S.phase!=='play')return;
  const P=S.players[S.turn];
  render();
- if(P.human||P.remote)return;
+ if(S.tut||P.human||P.remote)return;
  const stamp=`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}`;
  if(botFor===stamp)return;botFor=stamp;
  later(()=>{if(botFor===stamp)botFor=null;bot()},650+Math.random()*450);
@@ -832,6 +933,7 @@ function play(p,ti,k){
  log(msg);
  if(P.human)buzz(12)
  if(!P.hand.length){
+  if(S.tut){S.winner=p;render();return later(tutDone,900)}
   S.winner=p;
   S.fc=closed()?bonusOf(S.arms.map((_,j)=>endVal(j)),p):null;
   if(S.fc){
@@ -846,12 +948,14 @@ function play(p,ti,k){
 }
 function fcToast(){const {kind,v,w}=S.fc,circle=kind==='circle';return `${vTile(v,v,'dbl')}${circle?'':vTile(w,w,'dbl')}<span class="fct"><b>${circle?'Full Circle':'Two Pair'}.</b> ${circle?`Every end shows ${NUMW(v)}`:`Two ${NUM[v]}, two ${NUM[w]}`}. Pips count double.</span>`}
 function tryPlay(ti,k,p=0){
+ if(S.tut&&!p)return tutPlay(ti,k);
  if(NET.mode==='guest'){if(S.sent===S.stamp)return;guestSent();S.sel=null;render();return netSend({a:'play',ti,k,st:S.stamp})}
  const t=S.players[p].hand[ti];if(!t)return;
  if(canPlay(t,k))return play(p,ti,k);
  penalize(`Wrong end. ${tstr(t)} can't go on the ${ARMS[k].k}: ${whyWrong(t,k)} <b class="pn">+${PEN}</b>`,p);
 }
 function knock(p=0){
+ if(S.tut&&!p)return tutKnock();
  if(NET.mode==='guest'){if(S.sent===S.stamp)return;guestSent();return netSend({a:'knock',st:S.stamp})}
  if(!legal(p).length)return pass(p);
  penalize(`You can't knock while a tile fits. <b class="pn">+${PEN}</b>`,p);
@@ -924,7 +1028,7 @@ function nextRound(){S.r++;deal()}
 /* badges + toast */
 const tq=[];let tOn=false;
 function unlock(id){
- if(S.earned.includes(id))return;
+ if(S.tut||S.earned.includes(id))return;
  S.earned.push(id);
  if(store.badges[id])return;
  store.badges[id]=Date.now();save();
@@ -1027,6 +1131,7 @@ function drawHand(){
   else a=`<button class="btn" id="bPass"><svg class="kico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8.6a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7"/><path d="M8 11h3.2a1.6 1.6 0 0 1 0 3.2H9"/><path d="M2.5 7.5 5 9M2 12h2.6M2.5 16.5 5 15"/></svg>Knock</button>`;
  }else if(S.phase==='start')a='<span>Deal in to get your tiles.</span>';
  if(A.dataset.h!==a){A.innerHTML=a;A.dataset.h=a}
+ $('#bPass')?.classList.toggle('cue',!!(S.tut&&S.tut.i===3&&!S.tut.busy&&mine));
 }
 
 /* chrome */
@@ -1086,7 +1191,7 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
 <li><b>Two Pair.</b> Go out with the four ends showing two matching pairs, like 6, 6, 2, 2, with both of those doubles already down, and everyone else's pips count <b>double</b> too.</li>
 <li><b>Lowest score wins.</b> The pips left in your hand are added to your score. After the 0-0 round, the lowest total takes the game.</li>
-</ol><div class="row"><button class="btn pri" data-a="closeRules">${VIEW.game?'Back to the table':'Got it'}</button></div>`}
+</ol><div class="row"><button class="btn pri" data-a="closeRules">${VIEW.game?'Back to the table':'Got it'}</button>${!VIEW.game&&NET.mode==='solo'?'<button class="btn" data-a="tut">Try a practice round</button>':''}</div>`}
 function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd ${store.badges[b.id]?'got':''} ${S.earned.includes(b.id)&&store.badges[b.id]>Date.now()-6e5?'new':''}">${vTile(b.n,b.n)}<div><b>${b.name}</b>${b.d}</div></div>`).join('')}</div>`}
 /* results after a round or a game: everyone's place, but points only on your own row, and no leftover tiles */
 function resultRows(){
@@ -1120,6 +1225,12 @@ ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>$
  if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of ${LEN()} · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
 ${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}Pips left in your hand go on your score, plus any penalties.${S.mp?" Everyone else's scores stay private.":''}</p>${resultRows()}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal round ${S.r+2}.</p>`:`<div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}`}
+ if(S.phase==='over'&&S.tut)return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="--c:${S.players.map(p=>p.col)[k%4]};--x:${(k*37)%100}%;--d:${(k%7)*.09}s;--r:${(k*53)%360}deg;--s:${.8+(k%5)*.12}"></i>`).join('')}</div>
+<h2 id="ovT">You're ready</h2>
+<p>A real game is seven rounds like that one, opening on the 6-6, then the 5-5, all the way down to the 0-0.</p>
+<ul class="recap"><li>Fill the four sides of the centre double first.</li><li>A number opens when its double goes down.</li><li>A tile on the wrong end costs 12, and so does knocking when a tile fits.</li><li>Pips left in your hand go on your score. Lowest total after seven rounds wins.</li></ul>
+<p class="sub">Going out with matching ends doubles everyone else's pips. How to play has the details.</p>
+<div class="row"><button class="btn pri" data-a="new">Play my first game</button><button class="btn" data-a="home">Home</button></div>`;
  if(S.phase==='over'&&S.story!=null)return storyOverHTML();
  if(S.phase==='over'){const r=ranks(),me=S.players[0],ws=gameWinners(),won=ws.includes(0),nm=ws.map(i=>i===0?'You':S.players[i].name);
  const title=ws.length===1?(ws[0]===0?'You are the overall winner':`${nm[0]} is the overall winner`):`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} share the win`;
@@ -1150,7 +1261,7 @@ function drawOv(){
   }
 }
 
-function render(){if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawHand();drawBoard();drawOv();cgSync()}
+function render(){if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawHand();drawCoach();drawBoard();drawOv();cgSync()}
 
 /* events */
 /* drag a tile onto an end */
@@ -1229,6 +1340,8 @@ function onAct(e){
  else if(a==='mpLeave')mpLeave();
  else if(a==='mpBack'||a==='mpHome'){UI.v=VIEW.tab==='tables'?'home':null;UI.err='';render()}
  else if(a==='rules'){S.rules=true;render()}
+ else if(a==='tut'){S.rules=false;startTut()}
+ else if(a==='tutSkip'){gen++;S=demo();VIEW.game=false;go('home')}
  else if(a==='install'&&deferred){deferred.prompt();deferred.userChoice.finally(()=>{deferred=null;lastOv='';drawOv()})}
  else if(a==='closeRules'){S.rules=false;render()}
  else if(a==='tab')go(el.dataset.t);
@@ -1244,6 +1357,7 @@ function onAct(e){
  else if(a==='mpLeaveAsk'){if(confirm(NET.mode==='host'?'Close this table? The game ends for everyone.':'Leave this table? A bot takes your seat.'))mpLeave()}
 }
 $('#ov').addEventListener('click',onAct);
+$('#coach').addEventListener('click',onAct);
 $('#shell').addEventListener('click',onAct);
 document.addEventListener('keydown',e=>{if(spOpen&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();return closeSplash()}if(e.key==='Escape'&&!$('#snd').hidden){$('#snd').hidden=true;$('#bSound').setAttribute('aria-expanded','false');$('#bSound').focus();return}if(e.key==='Escape'){if(S.rules){S.rules=false;render()}else if(S.sel!=null){S.sel=null;render()}}});
 $('#shell').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='fCode'||(e.target.id==='fName'&&$('#fCode').value))){e.preventDefault();mpJoin()}if(e.key==='Enter'&&e.target.id==='pName')e.target.blur()});
@@ -1305,7 +1419,8 @@ function homeHTML(){
  const g=store.games,mp=!!S.mp&&NET.mode!=='solo',live=liveGame()||(mp&&S.phase==='over'),t=myTile();
  const rec=g?`${store.wins} ${store.wins===1?'win':'wins'} in ${g} ${g===1?'game':'games'}${store.best!=null?` · best ${store.best}`:''}`:'Tap to set up your profile';
  const anim=VIEW.first?' anim':'';
- const main=live?`<button class="btn pri big" data-a="resume">${mp?'Back to the table':'Continue game'}<small>${S.phase==='over'?'Final standings':`Round ${S.r+1} of ${LEN()}`}${mp?' · with friends':S.story!=null?' · Story':''}</small></button>${mp?'':'<button class="btn wide" data-a="new">New game</button>'}`
+ const main=live?`<button class="btn pri big" data-a="resume">${mp?'Back to the table':S.tut?'Continue the tutorial':'Continue game'}<small>${S.tut?`Step ${S.tut.i+1} of ${TUT.length}`:S.phase==='over'?'Final standings':`Round ${S.r+1} of ${LEN()}`}${mp?' · with friends':S.story!=null?' · Story':''}</small></button>${mp?'':'<button class="btn wide" data-a="new">New game</button>'}`
+  :!store.tut&&!g?`<button class="btn pri big" data-a="tut">Learn to play<small>A two-minute practice round</small></button><button class="btn wide" data-a="new">Skip it and play</button>`
   :`<button class="btn pri big" data-a="new">Play<small>You against Nana, Sipho and Dex</small></button>`;
  return `<div class="pg home">
 <button class="chip" data-a="tab" data-t="profile"><span class="mt">${vTile(t,t,'dbl')}</span><span><b>${esc(store.name||'Player')}</b><small>${rec}</small></span></button>
@@ -1394,7 +1509,7 @@ function settingsHTML(){
 <h3 class="lh">Appearance</h3>
 <div class="grp"><label for="sBig"><span>Larger tiles<small>Keeps the board's tiles big and folds older ones away sooner</small></span><input type="checkbox" id="sBig" role="switch" ${store.big?'checked':''}></label><div><span id="thL">Theme</span><span class="seg" role="group" aria-labelledby="thL">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button data-a="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</span></div></div>
 <h3 class="lh">Help</h3>
-<div class="grp"><button class="rowb" data-a="rules"><span>How to play</span>${CHEV}</button>${deferred?`<button class="rowb" data-a="install"><span>Install the app</span>${CHEV}</button>`:''}${!CG.on&&isIOS&&!standalone?'<p class="note">To install on iPhone, tap Share, then Add to Home Screen.</p>':''}</div>
+<div class="grp"><button class="rowb" data-a="rules"><span>How to play</span>${CHEV}</button>${NET.mode==='solo'?`<button class="rowb" data-a="tut"><span>Practice round</span>${CHEV}</button>`:''}${deferred?`<button class="rowb" data-a="install"><span>Install the app</span>${CHEV}</button>`:''}${!CG.on&&isIOS&&!standalone?'<p class="note">To install on iPhone, tap Share, then Add to Home Screen.</p>':''}</div>
 <h3 class="lh">Your data</h3>
 <div class="grp"><button class="rowb danger" data-a="resetData"><span>Reset stats and badges</span></button></div>
 <p class="ver">Your name, stats and settings stay on this device.</p>

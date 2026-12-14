@@ -84,6 +84,15 @@ Opened from `node server.js`, the game uses that server and stays on your Wi-Fi.
 
 No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.
 
+## Learning to play
+
+First-time players see **Learn to play** on Home: a five-step practice round on the real table, with the
+opponents' moves scripted so each step sets up what it teaches. It covers closing the circle, doubles
+unlocking numbers, playing on open numbers, knocking, and going out. Mistakes cost nothing there; the
+coach card explains why the move was wrong and the fitting tiles glow. Skip leaves at any point.
+Finishing it (or playing any game) switches Home back to Play. It can be replayed from Settings > Help >
+Practice round, or from the How to play sheet. It is offline only and earns no badges.
+
 ## Readable board
 
 Board tiles never shrink below a readable size: 28 px for a tile's short side, or 40 px with **Settings > Larger tiles**. When a long round won't fit at that size, the oldest tiles of an arm fold into a face-down stack marked **+N** next to the centre, since only the open ends matter for play. The game folds whichever arm gains the most room, and every arm keeps its open end. Tap a stack to see the whole board, then tap **Back to the open ends**.
