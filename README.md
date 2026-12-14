@@ -1,6 +1,6 @@
 # Six Down
 
-Dominoes for four, played from the double six down to the double zero. You play against three computer players: Nana, Sipho and Dex.
+Dominoes for four, played from the double six down to the double zero. Play solo against three computer players (Nana, Sipho and Dex), or with friends on the same Wi-Fi.
 
 **Play it:** https://commonfarrier.github.io/six-down/
 
@@ -8,6 +8,25 @@ It runs in any modern browser and is built phone-first. On a phone you can insta
 
 - **Android (Chrome):** tap **Install app** on the start screen, or use the browser menu and choose *Add to Home screen*.
 - **iPhone (Safari):** tap **Share**, then **Add to Home Screen**.
+
+## Play with friends on your Wi-Fi
+
+Up to four people can play together, each on their own phone or laptop, as long as everyone is on the same Wi-Fi. Bots take any empty seats, so two people get two bots.
+
+1. On one computer, install [Node.js](https://nodejs.org) (version 18 or newer), download this repository, and in its folder run:
+
+   ```
+   node server.js
+   ```
+
+   It prints an address like `http://192.168.8.16:8080/`. On Windows, if a firewall prompt appears, allow Node.js on **private networks**, or phones can't connect.
+2. The host opens that address, taps **Play with friends**, types a name and taps **Host a table**. The table gets a four-letter code.
+3. Everyone else opens the address on the same Wi-Fi, taps **Play with friends**, types a name and the code, and taps **Join table**. The host's screen shows a ready-made link with the code filled in, too.
+4. The host taps **Start game**.
+
+The host's device runs the game and sends each player only their own tiles. If someone's phone drops off, a bot plays their seat until they reconnect; reloading the page puts them back in their seat. If the host leaves, the table closes.
+
+The online version at github.io doesn't have a server, so multiplayer only shows up when the game is opened from `node server.js`.
 
 ## How to play
 
@@ -28,5 +47,6 @@ It runs in any modern browser and is built phone-first. On a phone you can insta
 | `manifest.webmanifest` | Lets phones install it as an app |
 | `sw.js` | Caches the game so it works offline |
 | `icons/` | Home-screen and browser icons |
+| `server.js` | The local-network server for multiplayer: serves the game and passes moves between players. No dependencies |
 
-No build step and no dependencies. To run it locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000.
+No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.

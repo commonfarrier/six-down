@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+// Six Down local-network server.
+// Serves the game to every device on the same Wi-Fi and relays messages
+// between the players at a table. The host's browser runs the game itself;
+// this server only seats players and passes their messages along.
+//
+//   node server.js            (port 8080)
+//   node server.js 3000       (another port)
+//
+// No dependencies: Node's built-in modules only.
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+
+const PORT = Number(process.argv[2] || process.env.PORT || 8080);
+const ROOT = __dirname;
+const SEATS = 4;
+const IDLE_MS = 30 * 60 * 1000; // a table nobody is connected to closes after 30 minutes
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.md': 'text/plain; charset=utf-8',
+};
+
+/** @type {Map<string, {code:string, seats:(null|{name:string,token:string,conn:any})[], started:boolean, touched:number}>} */
+const rooms = new Map();
+
+function lanUrls() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const a of list || []) {
+      if (a.family === 'IPv4' && !a.internal) out.push(`http://${a.address}:${PORT}/`);
+    }
+  }
+  return out;
+}
+
+function newCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0 or 1
+  for (;;) {
+    let c = '';
+    for (let i = 0; i < 4; i++) c += A[crypto.randomInt(A.length)];
+    if (!rooms.has(c)) return c;
+  }
+}
+
+const cleanName = n => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 12);
+
+function lobby(room) {
+  return {
+    t: 'lobby',
+    code: room.code,
+    started: room.started,
+    seats: room.seats.map(s => (s ? { name: s.name, online: !!s.conn } : null)),
+  };
+}
+
+function push(seat, msg) {
+  if (seat && seat.conn) seat.conn.write(`data: ${JSON.stringify(msg)}\n\n`);
+}
+
+function broadcast(room, msg, exceptSeat = -1) {
+  room.seats.forEach((s, i) => { if (i !== exceptSeat) push(s, msg); });
+}
+
+function findSeat(room, token) {
+  return room ? room.seats.findIndex(s => s && s.token === token) : -1;
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', c => {
+      body += c;
+      if (body.length > 256 * 1024) { reject(new Error('too large')); req.destroy(); }
+    });
+    req.on('end', () => { try { resolve(body ? JSON.parse(body) : {}); } catch (e) { reject(e); } });
+  });
+}
+
+function send(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+async function api(req, res, url) {
+  const route = url.pathname.slice(4); // after "/mp/"
+
+  if (route === 'hello') return send(res, 200, { ok: true, urls: lanUrls() });
+
+  if (route === 'events' && req.method === 'GET') {
+    const room = rooms.get((url.searchParams.get('room') || '').toUpperCase());
+    const i = findSeat(room, url.searchParams.get('token'));
+    if (i < 0) return send(res, 404, { error: 'gone' });
+    const seat = room.seats[i];
+    if (seat.conn) seat.conn.end(); // a newer tab for the same seat replaces the old one
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.write('retry: 1500\n\n');
+    seat.conn = res;
+    room.touched = Date.now();
+    if (i > 0) push(room.seats[0], { t: 'online', seat: i });
+    broadcast(room, lobby(room));
+    const beat = setInterval(() => res.write(': beat\n\n'), 15000);
+    req.on('close', () => {
+      clearInterval(beat);
+      if (seat.conn !== res) return;
+      seat.conn = null;
+      room.touched = Date.now();
+      if (i > 0) push(room.seats[0], { t: 'offline', seat: i });
+      else broadcast(room, { t: 'hostgone' });
+      broadcast(room, lobby(room));
+    });
+    return;
+  }
+
+  if (req.method !== 'POST') return send(res, 405, { error: 'method' });
+  let body;
+  try { body = await readJson(req); } catch { return send(res, 400, { error: 'bad json' }); }
+
+  if (route === 'create') {
+    const name = cleanName(body.name) || 'Host';
+    const code = newCode();
+    const token = crypto.randomUUID();
+    rooms.set(code, { code, seats: [{ name, token, conn: null }, null, null, null], started: false, touched: Date.now() });
+    return send(res, 200, { room: code, seat: 0, token });
+  }
+
+  const room = rooms.get(String(body.room || '').toUpperCase().trim());
+
+  if (route === 'join') {
+    if (!room) return send(res, 404, { error: 'nocode' });
+    const back = findSeat(room, body.token);
+    if (back >= 0) return send(res, 200, { room: room.code, seat: back, token: body.token, rejoin: true });
+    if (room.started) return send(res, 409, { error: 'started' });
+    const free = room.seats.findIndex((s, i) => i > 0 && !s);
+    if (free < 0) return send(res, 409, { error: 'full' });
+    const name = cleanName(body.name) || `Player ${free + 1}`;
+    const token = crypto.randomUUID();
+    room.seats[free] = { name, token, conn: null };
+    room.touched = Date.now();
+    broadcast(room, lobby(room));
+    return send(res, 200, { room: room.code, seat: free, token });
+  }
+
+  const from = findSeat(room, body.token);
+  if (from < 0) return send(res, 403, { error: 'notseated' });
+  room.touched = Date.now();
+
+  if (route === 'send') {
+    // The host may message any seat; everyone else may only message the host.
+    const to = from === 0 ? body.to : 0;
+    if (to === 'all') broadcast(room, { from, msg: body.msg }, from);
+    else if (Number.isInteger(to) && to >= 0 && to < SEATS) push(room.seats[to], { from, msg: body.msg });
+    return send(res, 200, { ok: true });
+  }
+
+  if (route === 'start' && from === 0) {
+    room.started = true;
+    broadcast(room, lobby(room));
+    return send(res, 200, { ok: true });
+  }
+
+  if (route === 'leave') {
+    if (from === 0) {
+      broadcast(room, { t: 'closed' }, 0);
+      room.seats.forEach(s => s && s.conn && s.conn.end());
+      rooms.delete(room.code);
+    } else if (!room.started) {
+      const s = room.seats[from];
+      room.seats[from] = null;
+      if (s.conn) s.conn.end();
+      broadcast(room, lobby(room));
+    }
+    return send(res, 200, { ok: true });
+  }
+
+  return send(res, 404, { error: 'route' });
+}
+
+function serveFile(req, res, url) {
+  let rel = decodeURIComponent(url.pathname);
+  if (rel.endsWith('/')) rel += 'index.html';
+  const file = path.normalize(path.join(ROOT, rel));
+  if (!file.startsWith(ROOT + path.sep) || path.basename(file).startsWith('.') || file.endsWith('server.js')) {
+    res.writeHead(404); return res.end('Not found');
+  }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://local');
+  if (url.pathname.startsWith('/mp/')) {
+    api(req, res, url).catch(e => { console.error(e); if (!res.headersSent) send(res, 500, { error: 'server' }); });
+  } else serveFile(req, res, url);
+});
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of rooms) {
+    if (!room.seats.some(s => s && s.conn) && now - room.touched > IDLE_MS) rooms.delete(code);
+  }
+}, 60000).unref();
+
+server.listen(PORT, '0.0.0.0', () => {
+  const urls = lanUrls();
+  console.log('\n  Six Down is running on your network.\n');
+  console.log(`  On this computer:  http://localhost:${PORT}/`);
+  for (const u of urls) console.log(`  On phones:         ${u}`);
+  if (!urls.length) console.log('  No network address found. Connect this computer to Wi-Fi first.');
+  console.log('\n  Everyone must be on the same Wi-Fi. Press Ctrl+C to stop.\n');
+});

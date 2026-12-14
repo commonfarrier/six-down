@@ -1,5 +1,5 @@
 // Six Down service worker: keeps the game playable offline.
-const V = 'six-down-v5';
+const V = 'six-down-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Multiplayer traffic always goes to the local game server, never the cache.
+  if (new URL(req.url).pathname.includes('/mp/')) return;
   // Pages: try the network first so updates arrive, fall back to the cached copy offline.
   if (req.mode === 'navigate') {
     e.respondWith(
