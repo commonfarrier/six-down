@@ -77,6 +77,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #rail i.op circle{fill:var(--pip)}
 #rail i.pop{animation:pop .5s ease-out}
 #board{width:100%;height:100%;display:block;touch-action:manipulation}
+.stk{cursor:pointer}
+.stk rect{fill:#2b1712;stroke:#f6eedf73;stroke-width:.05}
+.stk .s2{fill:#3a2019;stroke:#f6eedf40}
+.stk text{fill:#f6eedf;font:700 .62px/1 var(--body);text-anchor:middle;dominant-baseline:central;letter-spacing:-.02px}
+.stk:hover rect:not(.s2),.stk:focus-visible rect:not(.s2){stroke:#5fe0d4;stroke-width:.08}
+.stk:focus{outline:none}
+#allB{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);appearance:none;border:0;cursor:pointer;font:600 14px/1 var(--body);color:#f6eedf;background:#00000073;padding:10px 14px;border-radius:999px;min-height:40px;white-space:nowrap;backdrop-filter:blur(4px)}
+#allB:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#allB[hidden]{display:none}
+.rr .nm small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
 #status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #status b{color:#7fe6dc;font-weight:600}
 #status b.pn{color:#ff9d8a}
@@ -386,6 +396,8 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 .grp>*{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}
 .grp>*+*{border-top:1px solid var(--line)}
 .grp label{cursor:pointer}
+.grp>label:has(small){padding-block:14px}
+.grp label>span small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px;line-height:1.35}
 .grp .rng{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:10px 0 6px}
 .grp .rng span{font-size:14px;color:var(--mute)}
 .grp input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--teal)}
@@ -479,6 +491,7 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 <main>
  <section id="table" aria-label="Table">
     <svg id="board" role="group" aria-label="Board" preserveAspectRatio="xMidYMid meet"></svg>
+    <button id="allB" hidden>Back to the open ends</button>
   <p id="status" aria-live="polite"></p>
   <div id="pen" aria-hidden="true">+12</div>
  </section>
@@ -763,7 +776,7 @@ function newGame(cfg,ch){
  S={...demo(),phase:'intro',arms:[[],[],[],[]],players,msg:'',log:[],myPen:0,mp:!!cfg,story:ch?ch.id:null,len:ch?ch.len:7,skill:ch?ch.skill:1};
  deal();
 }
-function deal(){
+function deal(){VIEW.allB=false;
  const d=[];for(let a=0;a<7;a++)for(let b=a;b<7;b++)d.push([a,b]);
  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
  S.players.forEach((p,i)=>{p.hand=d.slice(i*7,i*7+7).sort((x,y)=>x[0]-y[0]||x[1]-y[1])});
@@ -936,11 +949,13 @@ function place(st,dbl,L){
  return{x:sx+dx*al/2,y:sy+dy*al/2,w:hz?2:1,h:hz?1:2,sx,sy,dx,dy,al,turn:dx!==st.dx||dy!==st.dy};
 }
 function advance(st,r,dbl){st.px=r.sx+r.dx*r.al;st.py=r.sy+r.dy*r.al;if(r.turn){st.turned=true;st.run=0}st.dx=r.dx;st.dy=r.dy;st.run+=r.al+G;st.cross=dbl?1:.5;st.n++}
-function geo(){
+function geo(hide){
  const L=limits(),items=[{x:0,y:0,w:1,h:2,a:S.C,b:S.C,id:'c'}],slots=[];
  S.arms.forEach((arm,k)=>{
-  const st=armStart(k);
+  const st=armStart(k),fold=Math.min(hide?.[k]||0,Math.max(0,arm.length-1));
+  if(fold){const r=place(st,true,L);items.push({x:r.x,y:r.y,w:r.w,h:r.h,stack:fold,k});advance(st,r,true)}
   arm.forEach((t,i)=>{
+   if(i<fold)return;
    const d=t.a===t.b,r=place(st,d,L),flip=r.dx<0||r.dy<0;
    items.push({x:r.x,y:r.y,w:r.w,h:r.h,a:flip?t.b:t.a,b:flip?t.a:t.b,k,i});
    advance(st,r,d);
@@ -950,24 +965,52 @@ function geo(){
  return{items,slots};
 }
 const slotRect=(s,dbl)=>dbl?s.dbl:s.reg;
-function drawBoard(){
- const {items,slots}=geo();
+/* Tiles never shrink below a readable size (TILE_MIN px for a tile's short side; larger with the Larger tiles setting).
+   When the whole board can't fit at that size, the oldest tiles of the longest arm fold into a face-down stack
+   marked +N, because only the open ends matter for play. Tapping a stack shows the whole board. */
+const tileMin=()=>store.big?40:28,tileMax=()=>store.big?60:46;
+function frame(items,slots,BW,BH){
  let minX=-1.2,maxX=1.2,minY=-1.2,maxY=1.2;
  const ext=r=>{minX=Math.min(minX,r.x-r.w/2);maxX=Math.max(maxX,r.x+r.w/2);minY=Math.min(minY,r.y-r.h/2);maxY=Math.max(maxY,r.y+r.h/2)};
- items.forEach(ext);slots.forEach(s=>ext(slotRect(s,false)));
+ items.forEach(ext);
+ // while a tile is held, make room for the spot that tile would take (a double's spot can run straight on where a regular one turns)
+ const held=S.sel!=null&&S.players[0].hand[S.sel];if(held)slots.forEach(s=>ext(slotRect(s,held[0]===held[1])));
+ const pad=.6,w=Math.max(maxX-minX+pad*2,BW/tileMax()),h=Math.max(maxY-minY+pad*2,BH/tileMax());
+ return{w,h,cx:(minX+maxX)/2,cy:(minY+maxY)/2,u:Math.min(BW/w,BH/h)};
+}
+function layout(){
+ const B=$('#board'),BW=B.clientWidth||800,BH=B.clientHeight||500,hide=[0,0,0,0];
+ let g=geo(hide),F=frame(g.items,g.slots,BW,BH);
+ if(S.sel!=null)VIEW.allB=false;
+ if(VIEW.allB)return{...g,F,folded:0};
+ for(let n=0;n<40&&F.u<tileMin();n++){
+  // fold one more tile on whichever arm gains the most size (an arm always keeps its open end)
+  let pickG=null,pickF=null,pickK=-1;
+  S.arms.forEach((a,j)=>{if(a.length-hide[j]<=1)return;hide[j]++;const g2=geo(hide),F2=frame(g2.items,g2.slots,BW,BH);hide[j]--;
+   if(!pickF||F2.u>pickF.u+1e-6||(Math.abs(F2.u-pickF.u)<1e-6&&a.length-hide[j]>S.arms[pickK].length-hide[pickK])){pickG=g2;pickF=F2;pickK=j}});
+  if(pickK<0)break;
+  hide[pickK]++;g=pickG;F=pickF;
+ }
+ return{...g,F,folded:hide.reduce((a,b)=>a+b,0)};
+}
+function drawBoard(){
+ const {items,slots,F,folded}=layout();
  let svg='';
  const sel=S.sel!=null&&S.turn===0&&S.phase==='play'?S.players[0].hand[S.sel]:null;
  const targets=sel?[0,1,2,3]:[];
  const placed=S.arms.reduce((n,a)=>n+a.length,0),full=placed>=8;
- items.forEach(t=>{const f=S.fresh&&t.k===S.fresh.k&&t.i===S.fresh.i;svg+=tileG(t,f?'new':'');
+ items.forEach(t=>{
+  if(t.stack){const x=t.x-t.w/2,y=t.y-t.h/2,o=.12;
+   svg+=`<g class="stk" tabindex="0" role="button" aria-label="${t.stack} earlier ${t.stack===1?'tile':'tiles'} on the ${ARMS[t.k].k} arm. Show the whole board"><rect class="s2" x="${x+o}" y="${y-o}" width="${t.w}" height="${t.h}" rx=".14"/><rect x="${x}" y="${y}" width="${t.w}" height="${t.h}" rx=".14"/><text x="${t.x}" y="${t.y}">+${t.stack}</text></g>`;return}
+  const f=S.fresh&&t.k===S.fresh.k&&t.i===S.fresh.i;svg+=tileG(t,f?'new':'');
   const last=S.last&&(S.last.c?t.id==='c':t.k===S.last.k&&t.i===S.last.i),isEnd=t.k!=null&&t.i===S.arms[t.k].length-1;
   if(S.fc&&isEnd){svg+=`<rect class="fcring" style="animation-delay:${t.k*.09}s" x="${t.x-t.w/2-.1}" y="${t.y-t.h/2-.1}" width="${t.w+.2}" height="${t.h+.2}" rx=".18"/>`;return}
   if(last)svg+=`<rect class="lastring${f?' in':''}" x="${t.x-t.w/2-.1}" y="${t.y-t.h/2-.1}" width="${t.w+.2}" height="${t.h+.2}" rx=".18"/>`;
   else if(full&&t.k!=null&&t.i===S.arms[t.k].length-1)svg+=`<rect class="endring" x="${t.x-t.w/2-.09}" y="${t.y-t.h/2-.09}" width="${t.w+.18}" height="${t.h+.18}" rx=".17"/>`});
  targets.forEach(k=>{const r=slotRect(slots[k],sel[0]===sel[1]);svg+=`<rect class="slot" data-k="${k}" tabindex="0" role="button" aria-label="Play ${tstr(sel)} on the ${ARMS[k].k} end" x="${r.x-r.w/2}" y="${r.y-r.h/2}" width="${r.w}" height="${r.h}" rx=".11"/>`});
- const pad=.8;let w=maxX-minX+pad*2,h=maxY-minY+pad*2,cx=(minX+maxX)/2,cy=(minY+maxY)/2;
- w=Math.max(w,11);h=Math.max(h,9);
+ const {w,h,cx,cy}=F;
  const B=$('#board');B.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);B.innerHTML=svg;
+ const pill=$('#allB');pill.hidden=!VIEW.allB;B.dataset.folded=folded;
  S.fresh=null;S.burst=null;
 }
 
@@ -1049,8 +1092,8 @@ function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd
 function resultRows(){
  const r=ranks(),ws=S.phase==='round'?roundWinners():[],ord_=S.mp?[0]:S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
  return `<div class="res">${ord_.map(i=>{const p=S.players[i],me=i===0;
-  const add=me?`+${p.last}${p.x2&&S.phase==='round'?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}`:ws.includes(i)?'Won the round':'';
-  return `<div class="rr ${me?'me':''}"><span class="pl">${S.mp?'':r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div></div><span class="add">${add}</span><b class="tot">${me?p.score:''}</b></div>`}).join('')}</div>`}
+  const add=me?`+${p.last}${p.x2&&S.phase==='round'?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}`:'';
+  return `<div class="rr ${me?'me':''}"><span class="pl">${S.mp?'':r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}${ws.includes(i)?'<small>Won the round</small>':''}</div></div><span class="add">${add}</span><b class="tot">${me?p.score:''}</b></div>`}).join('')}</div>`}
 function storyOverHTML(){
  const i=STORY.findIndex(c=>c.id===S.story),ch=STORY[i],me=S.players[0],pl=ranks()[0],ok=pl<=ch.goal,last=i===STORY.length-1,cols=S.players.map(p=>p.col);
  const title=ok?(last?'Champion of the Double Six':'Chapter won'):'Not this time';
@@ -1107,7 +1150,7 @@ function drawOv(){
   }
 }
 
-function render(){if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawBoard();drawHand();drawOv();cgSync()}
+function render(){if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawHand();drawBoard();drawOv();cgSync()}
 
 /* events */
 /* drag a tile onto an end */
@@ -1164,8 +1207,12 @@ $('#act').addEventListener('click',e=>{
  if(b.id==='bCancel'){S.sel=null;return render()}
  if(b.dataset.k!=null&&S.sel!=null)tryPlay(S.sel,+b.dataset.k);
 });
-const pick=e=>{const s=e.target.closest('.slot');if(s&&S.sel!=null&&S.turn===0)tryPlay(S.sel,+s.dataset.k)};
+const pick=e=>{const s=e.target.closest('.slot');if(s&&S.sel!=null&&S.turn===0)return tryPlay(S.sel,+s.dataset.k);
+ if(e.target.closest('.stk')){VIEW.allB=true;drawBoard();$('#allB').focus();return}
+ if(VIEW.allB&&!s){VIEW.allB=false;drawBoard()}};
 $('#board').addEventListener('click',pick);
+$('#allB').addEventListener('click',()=>{VIEW.allB=false;drawBoard();$('#board .stk')?.focus()});
+addEventListener('resize',()=>{if(S&&VIEW.game)drawBoard()});
 $('#board').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 function onAct(e){
  const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const el=e.target.closest('[data-a]');
@@ -1205,6 +1252,7 @@ $('#shell').addEventListener('change',e=>{
  if(id==='sMusic'){store.music=t.checked;save();if(store.music&&VIEW.game)musicStart();else if(!store.music)musicStop()}
  else if(id==='sSfx'){store.mute=!t.checked;save();if(!store.mute)sClack()}
  else if(id==='sVib'){store.vib=t.checked;save();buzz(20)}
+ else if(id==='sBig'){store.big=t.checked;save();if(S)drawBoard()}
  else if(id==='pName'){t.value=store.name||''}
  else return;
  drawTop();
@@ -1344,7 +1392,7 @@ function settingsHTML(){
 <label for="sVib"><span>Vibration</span><input type="checkbox" id="sVib" role="switch" ${store.vib===false?'':'checked'}></label>
 </div>
 <h3 class="lh">Appearance</h3>
-<div class="grp"><div><span id="thL">Theme</span><span class="seg" role="group" aria-labelledby="thL">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button data-a="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</span></div></div>
+<div class="grp"><label for="sBig"><span>Larger tiles<small>Keeps the board's tiles big and folds older ones away sooner</small></span><input type="checkbox" id="sBig" role="switch" ${store.big?'checked':''}></label><div><span id="thL">Theme</span><span class="seg" role="group" aria-labelledby="thL">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button data-a="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</span></div></div>
 <h3 class="lh">Help</h3>
 <div class="grp"><button class="rowb" data-a="rules"><span>How to play</span>${CHEV}</button>${deferred?`<button class="rowb" data-a="install"><span>Install the app</span>${CHEV}</button>`:''}${!CG.on&&isIOS&&!standalone?'<p class="note">To install on iPhone, tap Share, then Add to Home Screen.</p>':''}</div>
 <h3 class="lh">Your data</h3>

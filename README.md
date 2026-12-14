@@ -84,6 +84,10 @@ Opened from `node server.js`, the game uses that server and stays on your Wi-Fi.
 
 No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.
 
+## Readable board
+
+Board tiles never shrink below a readable size: 28 px for a tile's short side, or 40 px with **Settings > Larger tiles**. When a long round won't fit at that size, the oldest tiles of an arm fold into a face-down stack marked **+N** next to the centre, since only the open ends matter for play. The game folds whichever arm gains the most room, and every arm keeps its open end. Tap a stack to see the whole board, then tap **Back to the open ends**.
+
 ## Publishing on CrazyGames
 
 The game has the CrazyGames SDK built in, switched off everywhere except the CrazyGames upload, so GitHub Pages and the Wi-Fi server never load it.
