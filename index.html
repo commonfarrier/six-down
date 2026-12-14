@@ -105,6 +105,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #bPass.cue{border-color:var(--teal);box-shadow:0 0 0 3px #1ab3a566;animation:cue 1.2s ease-in-out infinite}
 @keyframes cue{50%{box-shadow:0 0 0 7px #1ab3a500}}
 .recap{margin:4px 0 14px;padding-left:20px;display:grid;gap:6px}
+.tbls .st b{font-weight:600;color:var(--ink)}
+.tbls .st{display:block}
+.tbls li.shut{opacity:.72}
+.tbls .tx{font-size:14px;color:var(--mute);padding:0 6px}
+.tnote{font-size:14px;color:var(--mute);margin:8px 0 0}
 #status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #status b{color:#7fe6dc;font-weight:600}
 #status b.pn{color:#ff9d8a}
@@ -868,6 +873,13 @@ function drawCoach(){
  const h=`<div class="ch"><b>${st.t}</b><span class="n">${T.i+1} of ${TUT.length}<button class="lk" data-a="tutSkip" aria-label="Skip the tutorial">Skip</button></span></div><p class="${m?m.err?'err':m.ok?'ok':'':''}">${m?m.h:st.d}</p>`;
  if(C.dataset.h!==h){C.innerHTML=h;C.dataset.h=h}C.hidden=false;
 }
+/* Late joining: a game with friends takes newcomers until the 4-4 round. Someone joining later than
+   the start takes over a bot's tiles on 0 points, and at the end everyone's best five rounds count, so a
+   player who missed the 6-6 and 5-5 rounds still has a fair shot. */
+const LATE_BEST=5;
+const roundsLeft=()=>LEN()-S.r-(S.phase==='round'||S.phase==='over'?1:0);
+const joinOpen=()=>!S.mp||S.phase==='over'||roundsLeft()>=LATE_BEST;
+const bestOf=p=>(p.rs||[]).filter(x=>x!=null).sort((a,b)=>a-b).slice(0,LATE_BEST).reduce((a,b)=>a+b,0);
 const LEN=()=>S.len||7;
 function newGame(cfg,ch){
  gen++;botFor=null;VIEW.game=true;
@@ -989,7 +1001,8 @@ function pass(p){
 }
 function endRound(){
  const me=S.players[0];
- S.players.forEach((p,i)=>{const raw=pipsOf(p.hand),x2=!!S.fc&&i!==S.fc.p&&raw>0,n=x2?raw*2:raw;p.raw=raw;p.x2=x2;p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n)});
+ S.players.forEach((p,i)=>{const raw=pipsOf(p.hand),x2=!!S.fc&&i!==S.fc.p&&raw>0,n=x2?raw*2:raw;p.raw=raw;p.x2=x2;p.last=n;p.prev=p.score;p.score+=n;p.hist.push(n);
+  p.rs=p.rs||[];const before=p.rs.reduce((a,b)=>a+(b||0),0);p.rs.push(p.score-before)});
  if(S.winner===0)unlock('clean');
  else if(me.last<=3)unlock('light');
  if(S.story!=null){if(S.winner===0)S.outs=(S.outs||0)+1;if(S.fc&&S.fc.p===0)S.fcMe=1;if(S.r===0)S.lastR1=ranks()[0]===4}
@@ -997,6 +1010,7 @@ function endRound(){
  sEnd();fx({k:S.r===LEN()-1?'over':'end'});
  if(S.r===LEN()-1){
   S.phase='over';if(!S.myPen)unlock('sharp');
+  if(S.late)S.players.forEach(p=>{p.all=p.score;p.score=bestOf(p)});
   const mn=Math.min(...S.players.map(p=>p.score)),won=me.score===mn;
   const ci=STORY.findIndex(c=>c.id===S.story);
   recordGame(me.score,ranks()[0],S.mp,ci>=0?STORY[ci].title:null);
@@ -1239,7 +1253,7 @@ ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal roun
 <p class="sub">Final standings after the 0-0</p>
 <div class="champ">${ws.map(i=>`<div class="cw"><svg class="crown" viewBox="0 0 40 26" aria-hidden="true"><path d="M3 22 1 6l11 8L20 1l8 13 11-8-2 16z"/><rect x="3" y="21.5" width="34" height="4" rx="1.5"/><circle cx="1" cy="6" r="2.2"/><circle cx="20" cy="1.6" r="2.2"/><circle cx="39" cy="6" r="2.2"/></svg><span class="av" style="--c:${S.players[i].col}" aria-hidden="true">${S.players[i].name[0]}</span></div>`).join('')}</div>
 <h2 id="ovT" class="ct2">${title}</h2>${fcBanner()}
-<p class="wsc">${S.mp?`${won?'You won with':'Your total:'} <b>${me.score}</b> points across seven rounds. Everyone else's scores stay private.`:`${won?'You won with':`You finished ${ord(r[0])} with`} <b>${me.score}</b> points across seven rounds.`}</p>${resultRows()}
+<p class="wsc">${S.mp&&S.late?`${won?'You won with':'Your total:'} <b>${me.score}</b> points from your best ${LATE_BEST} rounds, since a player joined after the start. Everyone else's scores stay private.`:S.mp?`${won?'You won with':'Your total:'} <b>${me.score}</b> points across seven rounds. Everyone else's scores stay private.`:`${won?'You won with':`You finished ${ord(r[0])} with`} <b>${me.score}</b> points across seven rounds.`}</p>${resultRows()}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to start another game.</p><div class="row"><button class="btn" data-a="home">Home</button><button class="btn" data-a="mpLeave">Leave table</button></div>`:`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>
 ${badgeGrid()}
 <div class="row"><button class="btn pri" data-a="new">Play again</button><button class="btn" data-a="home">Home</button>${NET.mode==='host'?'<button class="btn ghost" data-a="mpLeave">Close table</button>':''}</div>`}`}
@@ -1648,7 +1662,7 @@ const CLOUD={
  },
  list(){
   if(!this.watching||UI.v!=='home')return;
-  const T=[...this.ads.values()].filter(a=>a&&a.free>0&&a.code).sort((a,b)=>(a.started-b.started)||a.host.localeCompare(b.host));
+  const T=[...this.ads.values()].filter(a=>a&&a.code).sort((a,b)=>(a.started-b.started)||a.host.localeCompare(b.host));
   if(JSON.stringify(T)!==JSON.stringify(UI.tables)){UI.tables=T;lastOv='';drawOv()}
  },
  /* host: same answers server.js gives */
@@ -1672,7 +1686,7 @@ const CLOUD={
    });
   }
   if(path==='start'){this.room.started=true;this.changed();return{ok:true}}
-  if(path==='info'){if(this.room){this.room.r=b.r|0;this.room.over=!!b.over;this.ad()}return{ok:true}}
+  if(path==='info'){if(this.room){this.room.r=b.r|0;this.room.over=!!b.over;this.room.open=b.open!==false;this.ad()}return{ok:true}}
   return{ok:true};
  },
  open(){
@@ -1705,6 +1719,7 @@ const CLOUD={
   let i=R.seats.findIndex(s=>s&&s.tok===x.tok);
   if(x.a==='join'){
    if(i<0){
+    if(R.started&&!R.over&&R.open===false)return this.to(x.tok,{t:'err',error:'late'});
     i=R.seats.findIndex((s,j)=>j!==(R.hs|0)&&!s);
     if(i<0)return this.to(x.tok,{t:'err',error:'full'});
     R.seats[i]={name:String(x.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,12)||`Player ${i+1}`,tok:x.tok};
@@ -1734,7 +1749,7 @@ const CLOUD={
  },
  ad(){
   const R=this.room;if(!R||!this.mq)return;
-  this.mq.pub(topic('tables',R.code),JSON.stringify({code:R.code,host:R.seats[R.hs|0]?.name||'Host',hs:R.hs|0,ep:R.ep|0,free:R.seats.filter(s=>!s).length,started:R.started,r:R.r|0,over:!!R.over}),true);
+  this.mq.pub(topic('tables',R.code),JSON.stringify({code:R.code,host:R.seats[R.hs|0]?.name||'Host',hs:R.hs|0,ep:R.ep|0,free:R.seats.filter(s=>!s).length,started:R.started,r:R.r|0,over:!!R.over,open:R.open!==false}),true);
  },
  /* a player takes over hosting: the snapshot they were sent has every seat's token */
  promote(seats,oldHs){
@@ -1803,7 +1818,7 @@ function viewFor(seat){
  const rot=i=>i==null?i:(i-seat+4)%4,end=S.phase==='round'||S.phase==='over';
  const players=[0,1,2,3].map(j=>{const a=(j+seat)%4,P=S.players[a],me=a===seat;
   return{...P,name:me?'You':(P.nick||P.name),human:me,remote:false,hand:me?P.hand:P.hand.map(()=>[0,0]),
-   ...(me?{}:{score:null,hist:[],pen:0,last:null,raw:null,prev:null,x2:false})}});
+   ...(me?{}:{score:null,hist:[],pen:0,last:null,raw:null,prev:null,x2:false,rs:null,all:null})}});
  const win=end?{rw:roundWinners().map(rot),...(S.phase==='over'?{ow:gameWinners().map(rot),place:ranks()[seat]}:{})}:{};
  return{...S,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick,stamp:stampOf(),...win};
 }
@@ -1812,13 +1827,13 @@ function viewFor(seat){
 function extraFor(seat){
  const at=j=>S.players[(j+seat)%4];
  return{h:[0,1,2,3].map(j=>at(j).hand),r:[0,1,2,3].map(j=>j>0&&(j+seat)%4!==0&&!!at(j).remote?1:0),j:[0,1,2,3].map(j=>(j+seat)%4===0||at(j).joined?1:0),
-  sc:[0,1,2,3].map(j=>{const P=at(j);return{score:P.score,hist:P.hist,pen:P.pen,last:P.last,raw:P.raw,prev:P.prev,x2:P.x2}}),
+  sc:[0,1,2,3].map(j=>{const P=at(j);return{score:P.score,hist:P.hist,pen:P.pen,last:P.last,raw:P.raw,prev:P.prev,x2:P.x2,rs:P.rs,all:P.all}}),
   room:online()&&CLOUD.room?CLOUD.room.seats.map(s=>s&&{name:s.name,tok:s.tok}):null};
 }
 function sync(){
  const ev=NET.fx;NET.fx=[];
- const info=`${S.r}:${S.phase==='over'}`;
- if(NET.info!==info){NET.info=info;mpApi('info',{room:NET.room,token:NET.token,r:S.r,over:S.phase==='over'}).catch(()=>{})}
+ const info=`${S.r}:${S.phase==='over'}:${joinOpen()}`;
+ if(NET.info!==info){NET.info=info;mpApi('info',{room:NET.room,token:NET.token,r:S.r,over:S.phase==='over',open:joinOpen()}).catch(()=>{})}
  for(let s=1;s<4;s++){
   const P=S.players[s];if(!P.remote)continue;
   const v=viewFor(s),x=extraFor(s),js=JSON.stringify([v,x]),f=ev.map(e=>e.p==null?e:{...e,p:(e.p-s+4)%4});
@@ -1881,8 +1896,13 @@ function reconcile(){
  NET.lobby.seats.forEach((st,a)=>{
   const i=L4(a);if(!i)return;const P=S.players[i],bn=botName(a),on=seatOn(st,a);
   if(st&&!P.joined){
+   const mid=S.phase!=='over';
    Object.assign(P,{joined:true,name:st.name,nick:st.name,remote:on,away:!on,fresh:!on});
-   NET.sent[i]=null;changed=true;log(`${who(i)} joined and takes over ${P.bot||bn}'s seat.`);return;
+   if(mid){
+    const done=S.r+(S.phase==='round'?1:0);
+    Object.assign(P,{score:0,hist:[],pen:0,last:null,raw:null,prev:null,x2:false,rs:Array(done).fill(null)});S.late=true;
+   }
+   NET.sent[i]=null;changed=true;log(mid?`${who(i)} joined and takes over ${P.bot||bn}'s tiles, starting on 0 points. Everyone's best ${LATE_BEST} rounds count at the end.`:`${who(i)} joined and takes over ${P.bot||bn}'s seat.`);return;
   }
   if(!st&&P.joined){
    const nm=P.nick;Object.assign(P,{joined:false,remote:false,away:false,name:bn,nick:bn});
@@ -2007,7 +2027,7 @@ async function mpJoin(){
   const j=await mpApi('join',{room:code,name});
   Object.assign(NET,{mode:'guest',room:j.room,seat:j.seat,token:j.token});
   UI.v='guest';UI.err='';lobbySeats();connect();saveSess();
- }catch(e){UI.err={nocode:`No table has the code ${code}. Check it with the host.`,full:'That table is full. Four players is the most.',started:'That game has already started. Ask the host to start a new one.'}[e.code]||netErr()}
+ }catch(e){UI.err={nocode:`No table has the code ${code}. Check it with the host.`,full:'That table is full. Four players is the most.',late:`That game is past the 4-4 round, so it's too late to join. Wait for the next game, or host your own.`,started:'That game has already started. Ask the host to start a new one.'}[e.code]||netErr()}
  lastOv='';render();
 }
 function mpSeats(){
@@ -2031,7 +2051,7 @@ function lobbyHTML(){
 ${store.name&&UI.errAt!=='name'?`<div class="who"><span class="mt">${vTile(myTile(),myTile(),'dbl')}</span><span>Playing as <b>${esc(store.name)}</b></span><button class="lk" data-a="tab" data-t="profile">Change</button></div>`
 :`<label class="fld"><span>Your name</span><input id="fName" maxlength="12" autocomplete="nickname" enterkeyhint="done" value="${esc(store.name||'')}"></label>`}
 ${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
-<h3 class="lh"><span class="live" aria-hidden="true"></span>Open tables</h3>
+<h3 class="lh"><span class="live" aria-hidden="true"></span>Live tables</h3>
 <div aria-live="polite">${tablesHTML()}</div>
 <div class="row"><button class="btn pri" data-a="mpHost">Host a table</button></div>
 <div class="or"><span>or join with a code</span></div>
@@ -2046,7 +2066,7 @@ ${seatRows()}
 <div class="row"><button class="btn pri" data-a="mpStart">${b?`Start with ${b} ${b===1?'bot':'bots'}`:'Start game'}</button><button class="btn ghost" data-a="mpLeave">Close table</button></div>`}
  if(UI.v==='guest'){const h=NET.lobby?.seats?.[0]?.name||'the host';
   return `<p class="sub">Table <span class="code">${code}</span></p><h2 id="ovT">You're in</h2>
-<p class="join">${NET.lobby?.started?`Taking your seat. You play on with the bot's tiles and score.`:`Waiting for ${esc(h)} to start the game.`}</p>${seatRows()}
+<p class="join">${NET.lobby?.started?`Taking your seat. You play on with a bot's tiles, starting on 0 points, and everyone's best ${LATE_BEST} rounds count at the end.`:`Waiting for ${esc(h)} to start the game.`}</p>${seatRows()}
 <div class="row"><button class="btn ghost" data-a="mpLeave">Leave table</button></div>`}
  const t={closed:['Table closed','The host closed the table. You can host your own or join another.'],lost:['Lost the table',online()?'That table is no longer open. The host may have closed their game.':'The connection to the table dropped and could not come back. The game server may have stopped.']}[UI.msg]||['Table closed',''];
  return `<h2 id="ovT">${t[0]}</h2><p>${t[1]}</p><div class="row"><button class="btn pri" data-a="mpHome">See open tables</button></div>`;
@@ -2104,11 +2124,15 @@ function pollTables(){
 function tablesHTML(){
  const T=UI.tables;
  if(T==null)return `<p class="tnone">Looking for tables…</p>`;
- if(!T.length)return `<p class="tnone">No open tables yet. Host one and it shows up here for ${online()?'everyone playing Six Down':'everyone on this Wi-Fi'}.</p>`;
+ if(!T.length)return `<p class="tnone">No tables running right now. Host one and it shows up here for ${online()?'everyone playing Six Down':'everyone on this Wi-Fi'}.</p>`;
  return `<ul class="tbls">${T.map(t=>{
-  const seats=`${t.free} ${t.free===1?'seat':'seats'}`;
-  const st=!t.started?`Waiting to start · ${seats} free`:t.over?`Between games · ${seats} free`:`Round ${t.r+1} of 7 · ${t.free} bot ${t.free===1?'seat':'seats'}`;
-  return `<li style="--c:${CAST[0].col}"><span class="av" aria-hidden="true">${esc(t.host[0]||'?')}</span><span><span class="nm">${esc(t.host)}'s table</span><span class="st">${st}</span></span><button class="btn sm" data-a="mpJoinT" data-code="${esc(t.code)}" aria-label="${t.started?'Take a seat at':'Join'} ${esc(t.host)}'s table">${t.started?'Take a seat':'Join'}</button></li>`}).join('')}</ul>`;
+  const ppl=4-t.free,d=ROUNDS[t.r|0],late=t.started&&!t.over&&t.open===false,full=!t.free;
+  const where=!t.started?'Waiting to start':t.over?'Between games':`Round ${(t.r|0)+1} of 7, the ${d}-${d}`;
+  const sub=full?'Full':late?'Too far in to join':!t.started||t.over?`${t.free} ${t.free===1?'seat':'seats'} free`:`${t.free} bot ${t.free===1?'seat':'seats'} to take`;
+  const act=full||late?`<span class="tx">${full?'Full':'Closed'}</span>`
+   :`<button class="btn sm" data-a="mpJoinT" data-code="${esc(t.code)}" aria-label="${t.started&&!t.over?'Take a seat at':'Join'} ${esc(t.host)}'s table">${t.started&&!t.over?'Take a seat':'Join'}</button>`;
+  return `<li class="${full||late?'shut':''}" style="--c:${CAST[0].col}"><span class="av" aria-hidden="true">${esc(t.host[0]||'?')}</span><span><span class="nm">${esc(t.host)}'s table</span><span class="st"><b>${ppl} ${ppl===1?'player':'players'}</b> · ${where}</span><span class="st">${sub}</span></span>${act}</li>`}).join('')}</ul>
+<p class="tnote">Games take new players until the 4-4 round. Join after the start and you take over a bot's tiles on 0 points; at the end, everyone's best ${LATE_BEST} rounds count.</p>`;
 }
 /* QR code: byte mode, error correction level M, versions 1-10 (plenty for a join link) */
 function qrSVG(text){
@@ -2192,7 +2216,7 @@ fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
  NET.lan=true;NET.urls=j.urls||[];if(NET.mode==='solo')NET.via='lan';mpReady();
 }).catch(goOnline);
 cgInit();
-if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW,CLOUD,CG};
+if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW,CLOUD,CG,endRound,sync,render};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

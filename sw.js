@@ -1,5 +1,5 @@
 // Six Down service worker: keeps the game playable offline.
-const V = 'six-down-v17';
+const V = 'six-down-v18';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

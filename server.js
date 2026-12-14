@@ -101,11 +101,11 @@ async function api(req, res, url) {
 
   if (route === 'hello') return send(res, 200, { ok: true, urls: lanUrls() });
 
-  // Open tables: any table whose host is connected and that has a seat a person can take.
+  // Every live table: any table whose host is connected, full or not, and whether it still takes newcomers.
   if (route === 'tables' && req.method === 'GET') {
     const tables = [...rooms.values()]
-      .filter(r => r.seats[r.host] && r.seats[r.host].conn && r.seats.some(s => !s))
-      .map(r => ({ code: r.code, host: r.seats[r.host].name, free: r.seats.filter(s => !s).length, started: r.started, r: r.r || 0, over: !!r.over }));
+      .filter(r => r.seats[r.host] && r.seats[r.host].conn)
+      .map(r => ({ code: r.code, host: r.seats[r.host].name, free: r.seats.filter(s => !s).length, started: r.started, r: r.r || 0, over: !!r.over, open: r.open !== false }));
     return send(res, 200, { tables });
   }
 
@@ -152,7 +152,8 @@ async function api(req, res, url) {
     if (!room) return send(res, 404, { error: 'nocode' });
     const back = findSeat(room, body.token);
     if (back >= 0) return send(res, 200, { room: room.code, seat: back, token: body.token, rejoin: true });
-    // after the start, a newcomer takes over a bot's seat
+    // after the start, a newcomer takes over a bot's seat, until the game is too far in
+    if (room.started && !room.over && room.open === false) return send(res, 409, { error: 'late' });
     const free = room.seats.findIndex((s, i) => i !== room.host && !s);
     if (free < 0) return send(res, 409, { error: 'full' });
     const name = cleanName(body.name) || `Player ${free + 1}`;
@@ -179,6 +180,7 @@ async function api(req, res, url) {
   if (route === 'info' && from === room.host) {
     room.r = Math.max(0, Math.min(6, body.r | 0));
     room.over = !!body.over;
+    room.open = body.open !== false;
     return send(res, 200, { ok: true });
   }
 

@@ -84,6 +84,16 @@ Opened from `node server.js`, the game uses that server and stays on your Wi-Fi.
 
 No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.
 
+## Joining a game in progress
+
+The Tables tab lists every live table: the host's name, how many people are seated, which round it's on
+(for example "Round 2 of 7, the 5-5"), and whether it can still be joined. A table takes newcomers until
+the 4-4 round; from the 3-3 round on it shows as closed and the host turns joins away, on Wi-Fi and online.
+
+Someone who joins after the start takes over a bot's seat and its tiles for the rest of that round, starting
+on 0 points. In any game where that happened, everyone's final total is their best five round scores
+(penalties included), so a player who missed the 6-6 and 5-5 rounds can still win.
+
 ## Learning to play
 
 First-time players see **Learn to play** on Home: a five-step practice round on the real table, with the
