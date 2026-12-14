@@ -20,11 +20,17 @@ Up to four people can play together, each on their own phone or laptop, as long 
    ```
 
    It prints an address like `http://192.168.1.20:8080/`; use the one that starts with `192.168.` or `10.`, which is your Wi-Fi. On Windows, if a firewall prompt appears, allow Node.js on **private networks**, or phones can't connect. If it says the port is reserved or in use, pick another one, for example `node server.js 8090`.
-2. The host opens that address, taps **Play with friends**, types a name and taps **Host a table**. The table gets a four-letter code.
-3. Everyone else opens the address on the same Wi-Fi, taps **Play with friends**, types a name and the code, and taps **Join table**. The host's screen shows a ready-made link with the code filled in, too.
-4. The host taps **Start game**.
+2. The host opens that address, taps **Play with friends**, types a name and taps **Host a table**. The table gets a four-letter code and a QR code.
+3. Everyone else joins on the same Wi-Fi, whichever way is easiest:
+   - **Scan** the QR code on the host's screen with the phone camera.
+   - **Tap the link** the host sends with **Share link** (WhatsApp, Messages, email, or copy it).
+   - **Pick it from Open tables**: open the address, tap **Play with friends**, and every table on the Wi-Fi is listed, live.
+   - **Type the code** under *or join with a code*.
+4. The host taps **Start with 2 bots** (or however many seats are still empty).
 
-The host's device runs the game and sends each player only their own tiles. If someone's phone drops off, a bot plays their seat until they reconnect; reloading the page puts them back in their seat. If the host leaves, the table closes.
+Tables that have already started stay in the Open tables list while a bot still holds a seat. Tapping **Take a seat** hands you that bot's tiles and score, and you play on from there. If you leave mid-game, the bot takes the seat back.
+
+The host's device runs the game and sends each player only their own tiles. On plain-http addresses like these, phones don't offer their built-in share sheet, so **Share link** shows its own WhatsApp, Messages, Email and Copy buttons instead. If someone's phone drops off, a bot plays their seat until they reconnect; reloading the page puts them back in their seat. If the host leaves, the table closes.
 
 The online version at github.io doesn't have a server, so multiplayer only shows up when the game is opened from `node server.js`.
 

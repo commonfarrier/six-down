@@ -30,7 +30,7 @@ const TYPES = {
   '.md': 'text/plain; charset=utf-8',
 };
 
-/** @type {Map<string, {code:string, seats:(null|{name:string,token:string,conn:any})[], started:boolean, touched:number}>} */
+/** @type {Map<string, {code:string, seats:(null|{name:string,token:string,conn:any})[], started:boolean, touched:number, r?:number, over?:boolean}>} */
 const rooms = new Map();
 
 function lanUrls() {
@@ -40,7 +40,9 @@ function lanUrls() {
       if (a.family === 'IPv4' && !a.internal) out.push(`http://${a.address}:${PORT}/`);
     }
   }
-  return out;
+  // home Wi-Fi addresses first; 172.x is often a virtual network phones can't reach
+  const rank = u => (u.includes('//192.168.') ? 0 : u.includes('//10.') ? 1 : 2);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
 
 function newCode() {
@@ -96,6 +98,14 @@ async function api(req, res, url) {
 
   if (route === 'hello') return send(res, 200, { ok: true, urls: lanUrls() });
 
+  // Open tables: any table whose host is connected and that has a seat a person can take.
+  if (route === 'tables' && req.method === 'GET') {
+    const tables = [...rooms.values()]
+      .filter(r => r.seats[0] && r.seats[0].conn && r.seats.some(s => !s))
+      .map(r => ({ code: r.code, host: r.seats[0].name, free: r.seats.filter(s => !s).length, started: r.started, r: r.r || 0, over: !!r.over }));
+    return send(res, 200, { tables });
+  }
+
   if (route === 'events' && req.method === 'GET') {
     const room = rooms.get((url.searchParams.get('room') || '').toUpperCase());
     const i = findSeat(room, url.searchParams.get('token'));
@@ -139,7 +149,7 @@ async function api(req, res, url) {
     if (!room) return send(res, 404, { error: 'nocode' });
     const back = findSeat(room, body.token);
     if (back >= 0) return send(res, 200, { room: room.code, seat: back, token: body.token, rejoin: true });
-    if (room.started) return send(res, 409, { error: 'started' });
+    // after the start, a newcomer takes over a bot's seat
     const free = room.seats.findIndex((s, i) => i > 0 && !s);
     if (free < 0) return send(res, 409, { error: 'full' });
     const name = cleanName(body.name) || `Player ${free + 1}`;
@@ -147,7 +157,7 @@ async function api(req, res, url) {
     room.seats[free] = { name, token, conn: null };
     room.touched = Date.now();
     broadcast(room, lobby(room));
-    return send(res, 200, { room: room.code, seat: free, token });
+    return send(res, 200, { room: room.code, seat: free, token, started: room.started });
   }
 
   const from = findSeat(room, body.token);
@@ -162,6 +172,12 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
+  if (route === 'info' && from === 0) {
+    room.r = Math.max(0, Math.min(6, body.r | 0));
+    room.over = !!body.over;
+    return send(res, 200, { ok: true });
+  }
+
   if (route === 'start' && from === 0) {
     room.started = true;
     broadcast(room, lobby(room));
@@ -173,7 +189,8 @@ async function api(req, res, url) {
       broadcast(room, { t: 'closed' }, 0);
       room.seats.forEach(s => s && s.conn && s.conn.end());
       rooms.delete(room.code);
-    } else if (!room.started) {
+    } else {
+      // the seat goes back to its bot (mid-game) or opens up again (in the lobby)
       const s = room.seats[from];
       room.seats[from] = null;
       if (s.conn) s.conn.end();
