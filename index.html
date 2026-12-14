@@ -850,8 +850,10 @@ const who=p=>`{p${p}}`;
 function fmt(m,me=0){return String(m||'').replace(/\{p(\d)\}/g,(_,d)=>{d=+d;const P=S.players[d];return d===me?'You':(P.nick||P.name)})}
 const tstr=t=>`${t[0]}-${t[1]}`;
 const PEN=12;
-/* 22 seconds a turn: the first three timeouts each round are free (the game plays for you), after that each one costs 12 */
+/* 22 seconds a turn, plus 2 for every 3 tiles on the table: the first three timeouts each round are free (the game plays for you), after that each one costs 12 */
 const TURN_MS=22000,FREE_STALLS=3;
+/* a busier table takes more thought: 2 more seconds for every 3 tiles down, the centre double included */
+const turnMs=()=>TURN_MS+2000*Math.floor((S.arms.flat().length+1)/3);
 const FROWN='<svg class="sad" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 16.6a5 5 0 0 1 8 0"/><circle class="e" cx="9" cy="9.8" r="1.1"/><circle class="e" cx="15" cy="9.8" r="1.1"/></svg>';
 const turnKey=()=>`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}`;
 const timedSeat=i=>{const P=S.players[i];return !S.tut&&!!P&&!!(P.timed??(P.human||P.remote))};
@@ -987,12 +989,12 @@ function step(){
 let timerFor=null;
 function armTimer(){
  if(NET.mode==='guest'||S.phase!=='play'||!timedSeat(S.turn))return;
- const k=turnKey(),p=S.turn;if(timerFor===k)return;timerFor=k;S.tdl=Date.now()+TURN_MS;
+ const k=turnKey(),p=S.turn;if(timerFor===k)return;timerFor=k;S.tdl=Date.now()+turnMs();
  later(()=>{
   if(timerFor!==k||turnKey()!==k||S.phase!=='play')return;
   if(S.rules&&!S.mp){timerFor=null;UI.tk=null;render();return armTimer()} // reading the rules in a solo game: the clock starts again after
   stall(p);
- },TURN_MS+(S.players[p].remote?1500:0)); // grace for the trip over the network: a guest's clock always reaches 0 first
+ },turnMs()+(S.players[p].remote?1500:0)); // grace for the trip over the network: a guest's clock always reaches 0 first
 }
 function stall(p){
  const P=S.players[p];P.stalls=(P.stalls||0)+1;
@@ -1263,7 +1265,7 @@ function drawTop(){
   const on=S.phase==='play'&&S.turn===i;
   const st=(S.phase==='start'?'Ready':`${p.hand.length} tile${p.hand.length===1?'':'s'}`)+(p.away?' · away':'')+(p.pen?` <em class="pt">+${p.pen}</em>`:'');
   const tl=on&&timedSeat(i)?clockLeft():0,sad=p.pen?`<span class="sadw" role="img" aria-label="${p.pen} penalty points this round">${FROWN}</span>`:'';
-  return `<div class="seat ${on?'on':''} ${p.pen?'pen':''}" style="--c:${p.col}">${tl?`<i class="tmr" style="--s:${(tl/TURN_MS).toFixed(3)};--t:${tl}ms" aria-hidden="true"></i>`:''}<span class="av" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}${on?'<span class="sr"> (playing now)</span>':''}</div><span class="ct">${st}</span></div><span class="bulb ${on?'lit':''}" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span>${mine(i)?`<b class="sc" aria-label="score ${p.score}">${sad}${p.score}<small>${S.phase==='start'||S.mp?'points':ord(rank[i])}</small></b>`:`<b class="sc pv" aria-label="score private">${sad}–<small>private</small></b>`}</div>`}).join('');
+  return `<div class="seat ${on?'on':''} ${p.pen?'pen':''}" style="--c:${p.col}">${tl?`<i class="tmr" style="--s:${(tl/turnMs()).toFixed(3)};--t:${tl}ms" aria-hidden="true"></i>`:''}<span class="av" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}${on?'<span class="sr"> (playing now)</span>':''}</div><span class="ct">${st}</span></div><span class="bulb ${on?'lit':''}" aria-hidden="true"><svg viewBox="0 0 24 32"><path class="gl" d="M12 2a8 8 0 0 0-4.6 14.5c.9.7 1.6 1.8 1.6 3V21h6v-1.5c0-1.2.7-2.3 1.6-3A8 8 0 0 0 12 2z"/><path class="fl" d="M10 15l2-3.5 2 3.5"/><rect class="bs" x="9" y="22.3" width="6" height="2.2" rx=".7"/><rect class="bs" x="9.6" y="25.4" width="4.8" height="2.2" rx=".7"/></svg></span>${mine(i)?`<b class="sc" aria-label="score ${p.score}">${sad}${p.score}<small>${S.phase==='start'||S.mp?'points':ord(rank[i])}</small></b>`:`<b class="sc pv" aria-label="score private">${sad}–<small>private</small></b>`}</div>`}).join('');
  $('#status').innerHTML=fmt(S.msg);
  const sb=$('#bSound'),off=store.mute&&!store.music;
  sb.innerHTML=store.music?'<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>':`<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${off?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
@@ -1309,7 +1311,7 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>Doubles unlock numbers.</b> Every number is locked until its double is on the table. Play the 3-3 on an end showing 3 and threes are open for everyone, on any end, for the rest of the round.</li>
 <li><b>No hints.</b> Drag a tile onto the end you want, or tap the tile and then the end. Put it on an end that can't take it and you get <b>+12 penalty points</b>. The tile stays in your hand.</li>
 <li><b>If you can play, you must.</b> Press Knock only when nothing fits; that's free. Knock while holding a tile that fits, or put a tile on the wrong end, and it's +12. Your turn is never skipped: after a mistake the tiles that fit glow gold until you play one.</li>
-<li><b>22 seconds a turn.</b> Take longer and the game plays for you. That's free three times a round; after that, every turn that runs out also costs <b>+12</b>. Everyone sees penalties, and a sad face sits on your score for the rest of the round.</li>
+<li><b>22 seconds a turn,</b> plus 2 more for every 3 tiles on the table. Take longer and the game plays for you. That's free three times a round; after that, every turn that runs out also costs <b>+12</b>. Everyone sees penalties, and a sad face sits on your score for the rest of the round.</li>
 <li><b>End of a round.</b> The round ends when someone plays their last tile, or when everyone knocks in a row.</li>
 <li><b>Blocked.</b> If everyone knocks in a row, nobody can play. Whoever has the fewest pips left wins the round, and everyone else's pips count <b>double</b>.</li>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
@@ -1433,11 +1435,11 @@ function clockSync(){
  const k=S.phase==='play'&&timedSeat(S.turn)?turnKey():null;
  if(k!==UI.tk){UI.tk=k;UI.t0=Date.now()}
 }
-const clockLeft=()=>UI.tk?Math.max(1,TURN_MS-(Date.now()-UI.t0)):0;
+const clockLeft=()=>UI.tk?Math.max(1,turnMs()-(Date.now()-UI.t0)):0;
 function drawClock(){
  const C=$('#clock'),me=S.phase==='play'&&S.turn===0&&timedSeat(0)&&!S.tut,tl=me?clockLeft():0;
  C.hidden=!me;if(!me){C.dataset.k='';return}
- const k=UI.tk+':'+UI.t0;if(C.dataset.k!==k){C.dataset.k=k;C.innerHTML=`<i style="--s:${(tl/TURN_MS).toFixed(3)};--t:${tl}ms"></i>`}
+ const k=UI.tk+':'+UI.t0;if(C.dataset.k!==k){C.dataset.k=k;C.innerHTML=`<i style="--s:${(tl/turnMs()).toFixed(3)};--t:${tl}ms"></i>`}
  clockTick();
 }
 function clockTick(){
@@ -1445,7 +1447,7 @@ function clockTick(){
  const tl=clockLeft(),low=tl<=2000,sec=Math.ceil(tl/1000),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const n=$('#secs');if(n){n.textContent=sec+'s';n.classList.toggle('low',low)}
  $('#clock')?.classList.toggle('low',low);
- if(rm){const f=tl/TURN_MS;document.querySelectorAll('#clock i,.seat .tmr').forEach(e=>e.style.transform=`scaleX(${f})`)}
+ if(rm){const f=tl/turnMs();document.querySelectorAll('#clock i,.seat .tmr').forEach(e=>e.style.transform=`scaleX(${f})`)}
 }
 setInterval(clockTick,200);
 function render(){clockSync();if(winOpen&&(S.phase!=='over'||!VIEW.game))winClose();if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawHand();drawClock();drawCoach();drawBoard();drawOv();cgSync()}
@@ -2160,7 +2162,7 @@ function onState(m){
  if(old&&old.mp&&old.phase!=='over'&&v.phase==='over')recordGame(v.players[0].score,v.place||((v.ow||[]).includes(0)?1:4),true);
  if(m.x)NET.full={v,x:m.x};
  S=v;UI.v=null;
- if(m.tl!=null&&S.phase==='play'&&timedSeat(S.turn)&&turnKey()!==UI.tk){UI.tk=turnKey();UI.t0=Date.now()-(TURN_MS-m.tl)}
+ if(m.tl!=null&&S.phase==='play'&&timedSeat(S.turn)&&turnKey()!==UI.tk){UI.tk=turnKey();UI.t0=Date.now()-(turnMs()-m.tl)}
  if(spOpen&&S.phase!=='intro'){spOpen=false;const E=$('#sp');E.classList.add('out');setTimeout(()=>{if(!spOpen){E.hidden=true;E.innerHTML=''}},380)}
  render();
  for(const e of m.f||[]){
