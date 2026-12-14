@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Six Down">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="sd-platform" content="web">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -570,7 +571,58 @@ const PIPS={0:[],1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],
 /* storage */
 let store={games:0,wins:0,best:null,badges:{},mute:false,music:true,vol:.5};
 try{Object.assign(store,JSON.parse(localStorage.getItem('sixdown.v1')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('sixdown.v1',JSON.stringify(store))}catch(e){}};
+/* CrazyGames: on only in the CrazyGames upload (pack-crazygames.ps1 sets the sd-platform tag), or with ?cg on localhost to test.
+   Everywhere else the SDK is never loaded, so GitHub Pages and the Wi-Fi server behave exactly as before. */
+const CG={on:document.querySelector('meta[name=sd-platform]')?.content==='crazygames'||/[?&]cg\b/.test(location.search),
+ ready:false,sdk:null,ad:false,wait:false,muted:false,playing:false,room:'',link:null};
+const cgTry=f=>{try{return f()}catch(e){}};
+const save=()=>{const j=JSON.stringify(store);try{localStorage.setItem('sixdown.v1',j)}catch(e){}if(CG.ready)cgTry(()=>CG.sdk.data.setItem('sixdown.v1',j))};
+/* sound stops while the tab is hidden, an ad is playing, or CrazyGames has muted the game */
+function holdAudio(){if(!ac)return;cgTry(()=>document.hidden||CG.ad||CG.muted?ac.suspend():ac.resume())}
+function cgInit(){
+ if(!CG.on)return;
+ const el=document.createElement('script');el.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
+ el.onload=async()=>{try{
+  const SDK=window.CrazyGames.SDK;await SDK.init();
+  if(!['local','crazygames'].includes(SDK.environment))return;
+  CG.sdk=SDK;CG.ready=true;const G=SDK.game;
+  const mute=()=>{CG.muted=!!G.settings?.muteAudio;holdAudio()};mute();cgTry(()=>G.addSettingsChangeListener(mute));
+  // progress lives in CrazyGames' data module, so it follows a player who logs in
+  Promise.resolve(cgTry(()=>SDK.data.getItem('sixdown.v1'))).then(v=>{
+   if(v){try{Object.assign(store,JSON.parse(v));localStorage.setItem('sixdown.v1',v)}catch(e){}if(S)render()}else save();
+  }).catch(()=>{});
+  const j=cgTry(()=>G.getInviteParam('join'));if(j)cgJoin(j);
+  cgTry(()=>G.addJoinRoomListener(x=>{const c=x?.join||x?.inviteParams?.join;if(c)cgJoin(c)}));
+  if(S)render();
+ }catch(e){}};
+ document.head.append(el);
+}
+function cgJoin(code){
+ if(NET.mode!=='solo')return;
+ UI.v='home';VIEW.tab='tables';VIEW.game=false;UI.code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);UI.codeSet=true;lastOv='';if(S)render();
+}
+/* one midgame ad at a break (a new match, a chapter, the next round), solo games only: in a table with
+   friends an ad on the host's screen would stall everyone. CrazyGames itself spaces them three minutes apart. */
+function cgAd(then){
+ if(!CG.ready||NET.mode!=='solo')return then();
+ if(CG.wait)return;CG.wait=true;
+ let went=false;const go=()=>{if(went)return;went=true;CG.wait=false;then();render()};
+ const end=()=>{CG.ad=false;holdAudio();go()};
+ setTimeout(()=>{if(!CG.ad)go()},6000);
+ try{CG.sdk.ad.requestAd('midgame',{adStarted:()=>{CG.ad=true;holdAudio();cgSync()},adFinished:end,adError:end})}catch(e){end()}
+}
+const cgHappy=()=>{if(CG.ready)cgTry(()=>CG.sdk.game.happytime())};
+/* tell CrazyGames when real play starts and stops, and what table this player is at */
+function cgSync(){
+ if(!CG.ready)return;const G=CG.sdk.game;
+ const p=!!(S&&VIEW.game&&S.phase==='play'&&!S.rules&&!CG.ad);
+ if(p!==CG.playing){CG.playing=p;cgTry(()=>p?G.gameplayStart():G.gameplayStop())}
+ const open=NET.mode==='host'&&UI.v==='host'&&(NET.lobby?.seats||[]).some(x=>!x),k=NET.mode==='solo'||!NET.room?'':NET.room+(open?'+':'');
+ if(k===CG.room)return;CG.room=k;
+ if(!k){CG.link=null;cgTry(()=>G.leftRoom());return}
+ cgTry(()=>G.updateRoom({roomId:NET.room,isJoinable:open,inviteParams:{join:NET.room}}));
+ if(CG.link?.room!==NET.room){const room=NET.room;Promise.resolve(cgTry(()=>G.inviteLink({join:room}))).then(u=>{if(u&&NET.room===room){CG.link={room,u};lastOv='';render()}}).catch(()=>{})}
+}
 const buzz=p=>{if(store.vib!==false&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 function applyTheme(){const t=store.theme,d=document.documentElement;if(t==='light'||t==='dark')d.dataset.theme=t;else delete d.dataset.theme}
 applyTheme();
@@ -648,7 +700,7 @@ function schedule(a,n,t){
 function musicStart(){
  if(M.on||!store.music)return;
  const a=au();if(!a||!mBus())return;
- if(a.state==='suspended')a.resume();
+ if(a.state==='suspended'&&!CG.ad&&!CG.muted)a.resume();
  M.on=true;M.step=0;M.next=a.currentTime+.12;
  const g=M.bus.gain;g.cancelScheduledValues(a.currentTime);g.setValueAtTime(g.value,a.currentTime);g.linearRampToValueAtTime(store.vol,a.currentTime+1.5);
  M.timer=setInterval(()=>{try{while(M.next<a.currentTime+.15){schedule(a,M.step,M.next);M.next+=STEP;M.step++}}catch(e){}},30);
@@ -657,7 +709,7 @@ function musicStop(){
  if(!M.on)return;M.on=false;clearInterval(M.timer);
  const a=au(),g=M.bus.gain;g.cancelScheduledValues(a.currentTime);g.setValueAtTime(g.value,a.currentTime);g.linearRampToValueAtTime(0,a.currentTime+.4);
 }
-document.addEventListener('visibilitychange',()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
+document.addEventListener('visibilitychange',holdAudio);
 
 
 /* drawing */
@@ -844,10 +896,12 @@ function endRound(){
     ach('first');if(!S.myPen)ach('spotless');if(S.outs===LEN())ach('outs');if(S.lastR1)ach('comeback');if(LEN()===7&&me.score<=30)ach('low');
     if(ci===STORY.length-1){sp.champ=1;unlock('champ');ach('champ')}
     if(pl===1){sp.first[ch.id]=1;if(STORY.every(c=>sp.first[c.id]))ach('perfect')}
+    cgHappy();
    }else sp.lost[ch.id]=(sp.lost[ch.id]||0)+1;
    S.circ={a:before,b:circRank()};
    save();
   }
+  if(ci<0&&!S.mp&&ranks()[0]===1)cgHappy();
   sWin();if(LEN()===7)unlock('six');if(won){unlock('boss');if(S.lastAtHalf)unlock('back')}
  }else S.phase='round';
  render();
@@ -1050,7 +1104,7 @@ function drawOv(){
   }
 }
 
-function render(){if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawBoard();drawHand();drawOv()}
+function render(){if(NET.mode==='host'&&S.mp)sync();if(S.phase==='start')VIEW.game=false;drawTop();drawBoard();drawHand();drawOv();cgSync()}
 
 /* events */
 /* drag a tile onto an end */
@@ -1112,9 +1166,9 @@ $('#board').addEventListener('click',pick);
 $('#board').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 function onAct(e){
  const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const el=e.target.closest('[data-a]');
- if(a==='new'){if(NET.mode==='guest')return;S.rules=false;newGame(NET.mode==='host'&&S.mp?mpSeats():null);musicStart()}
+ if(a==='new'){if(NET.mode==='guest')return;S.rules=false;cgAd(()=>{newGame(NET.mode==='host'&&S.mp?mpSeats():null);musicStart()})}
  else if(a==='go')beginRound();
- else if(a==='next'){if(NET.mode!=='guest')nextRound()}
+ else if(a==='next'){if(NET.mode!=='guest')cgAd(nextRound)}
  else if(a==='mpOpen'){UI.v='home';UI.err='';render()}
  else if(a==='mpHost')mpHost();
  else if(a==='mpJoin')mpJoin();
@@ -1129,7 +1183,7 @@ function onAct(e){
  else if(a==='closeRules'){S.rules=false;render()}
  else if(a==='tab')go(el.dataset.t);
  else if(a==='chSel'){VIEW.ch=+el.dataset.i;render();$('#scr').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
- else if(a==='chPlay'){const ch=STORY[+el.dataset.i];if(!ch||+el.dataset.i>SP().at)return;S.rules=false;VIEW.ch=+el.dataset.i;newGame(null,ch);musicStart()}
+ else if(a==='chPlay'){const ch=STORY[+el.dataset.i];if(!ch||+el.dataset.i>SP().at)return;S.rules=false;VIEW.ch=+el.dataset.i;cgAd(()=>{newGame(null,ch);musicStart()})}
  else if(a==='chNext'){VIEW.ch=+el.dataset.i;VIEW.sv='ch';go('story')}
  else if(a==='sv'){VIEW.sv=el.dataset.v;render();$('#scr').scrollTop=0}
  else if(a==='home')go('home');
@@ -1289,7 +1343,7 @@ function settingsHTML(){
 <h3 class="lh">Appearance</h3>
 <div class="grp"><div><span id="thL">Theme</span><span class="seg" role="group" aria-labelledby="thL">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button data-a="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</span></div></div>
 <h3 class="lh">Help</h3>
-<div class="grp"><button class="rowb" data-a="rules"><span>How to play</span>${CHEV}</button>${deferred?`<button class="rowb" data-a="install"><span>Install the app</span>${CHEV}</button>`:''}${isIOS&&!standalone?'<p class="note">To install on iPhone, tap Share, then Add to Home Screen.</p>':''}</div>
+<div class="grp"><button class="rowb" data-a="rules"><span>How to play</span>${CHEV}</button>${deferred?`<button class="rowb" data-a="install"><span>Install the app</span>${CHEV}</button>`:''}${!CG.on&&isIOS&&!standalone?'<p class="note">To install on iPhone, tap Share, then Add to Home Screen.</p>':''}</div>
 <h3 class="lh">Your data</h3>
 <div class="grp"><button class="rowb danger" data-a="resetData"><span>Reset stats and badges</span></button></div>
 <p class="ver">Your name, stats and settings stay on this device.</p>
@@ -1819,7 +1873,8 @@ ${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
 ${UI.err&&UI.errAt!=='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}`;
  if(UI.v==='host'){const L=NET.lobby?.seats||[],n=L.filter(Boolean).length,b=4-n;
   return `<p class="sub">You're hosting</p><h2 id="ovT">Table <span class="code">${code}</span></h2>
-<div class="inv">${qrSVG(joinLink())}<div><p class="join">Friends ${online()?'':'on this Wi-Fi '}scan the code, or open <b class="url">${esc(joinBase().replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and pick your table.</p><button class="btn sm" data-a="mpShare">${ICON_SHARE}Share link</button></div></div>
+${CG.on?`<div class="inv">${joinLink()?qrSVG(joinLink()):''}<div><p class="join">Friends ${joinLink()?'scan the code, or ':''}open Six Down on CrazyGames, go to Tables and enter <b>${code}</b>.</p>${joinLink()?`<button class="btn sm" data-a="mpShare">${ICON_SHARE}Share invite</button>`:''}</div></div>`
+:`<div class="inv">${qrSVG(joinLink())}<div><p class="join">Friends ${online()?'':'on this Wi-Fi '}scan the code, or open <b class="url">${esc(joinBase().replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and pick your table.</p><button class="btn sm" data-a="mpShare">${ICON_SHARE}Share link</button></div></div>`}
 ${shareHTML()}
 ${seatRows()}
 <div class="row"><button class="btn pri" data-a="mpStart">${b?`Start with ${b} ${b===1?'bot':'bots'}`:'Start game'}</button><button class="btn ghost" data-a="mpLeave">Close table</button></div>`}
@@ -1836,9 +1891,9 @@ function joinBase(){
  const here=location.origin+location.pathname.replace(/[^/]*$/,'');
  return online()||!loc?here:(NET.urls[0]||here);
 }
-const joinLink=()=>`${joinBase()}?join=${NET.room}`;
+const joinLink=()=>CG.on?(CG.link?.room===NET.room?CG.link.u:''):`${joinBase()}?join=${NET.room}`;
 const ICON_SHARE='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
-function shareText(){return `Join my Six Down table: ${joinLink()} (code ${NET.room}).${online()?'':' Same Wi-Fi only.'}`}
+function shareText(){return CG.on?`Join my Six Down table on CrazyGames: ${joinLink()} (code ${NET.room}).`:`Join my Six Down table: ${joinLink()} (code ${NET.room}).${online()?'':' Same Wi-Fi only.'}`}
 async function mpShare(){
  if(navigator.share){
   try{await navigator.share({title:'Six Down',text:`Join my Six Down table, code ${NET.room}.${online()?'':' Same Wi-Fi only.'}`,url:joinLink()});return}
@@ -1940,9 +1995,9 @@ const hostName=()=>esc(S.host||NET.lobby?.seats?.[NET.hs]?.name||'the host');
 let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;lastOv='';if(S)drawOv()});
+addEventListener('beforeinstallprompt',e=>{if(CG.on)return;e.preventDefault();deferred=e;lastOv='';if(S)drawOv()});
 addEventListener('appinstalled',()=>{deferred=null;lastOv='';if(S)drawOv()});
-if('serviceWorker' in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(!CG.on&&'serviceWorker' in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 function start(data){
  let sess=null;try{sess=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
@@ -1970,7 +2025,8 @@ fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
  if(!j||!j.ok)return goOnline();
  NET.lan=true;NET.urls=j.urls||[];if(NET.mode==='solo')NET.via='lan';mpReady();
 }).catch(goOnline);
-if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW,CLOUD};
+cgInit();
+if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI,VIEW,CLOUD,CG};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

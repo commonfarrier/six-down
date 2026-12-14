@@ -83,3 +83,24 @@ Opened from `node server.js`, the game uses that server and stays on your Wi-Fi.
 | `server.js` | Optional local-network server: serves the game and passes moves between players on one Wi-Fi, with no internet. No dependencies |
 
 No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.
+
+## Publishing on CrazyGames
+
+The game has the CrazyGames SDK built in, switched off everywhere except the CrazyGames upload, so GitHub Pages and the Wi-Fi server never load it.
+
+Build the upload with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\pack-crazygames.ps1
+```
+
+That writes `dist\six-down-crazygames.zip` (index.html and icons) to upload in the CrazyGames Developer Portal. In that build:
+
+- **Ads** are midgame ads at breaks only: starting a match, starting a story chapter, and between rounds. Solo games only, since an ad on a host's screen would stall a table of friends. CrazyGames spaces them at least three minutes apart. There are no rewarded ads: the game's rule is no hints, so there is nothing fair to reward.
+- **Gameplay events**: `gameplayStart` when a round is being played, `gameplayStop` on every break, and `happytime` when you win a match or a story chapter.
+- **Sound** pauses during ads and follows CrazyGames' mute setting.
+- **Progress** (stats, badges, story) is saved through CrazyGames' data module, so it follows a player who logs in.
+- **Online tables** share CrazyGames invite links instead of the GitHub Pages address, open from an invite straight into the join screen, and report the room to CrazyGames.
+- The offline service worker and the install prompt are off.
+
+To try it locally with CrazyGames' demo ads, open `http://localhost:8090/?cg` while `server.js` is running.
