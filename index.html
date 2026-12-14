@@ -584,13 +584,13 @@ function play(p,ti,k){
 }
 function fcToast(){const {kind,v,w}=S.fc,circle=kind==='circle';return `${vTile(v,v,'dbl')}${circle?'':vTile(w,w,'dbl')}<span class="fct"><b>${circle?'Full Circle':'Two Pair'}.</b> ${circle?`Every end shows ${NUMW(v)}`:`Two ${NUM[v]}, two ${NUM[w]}`}. Pips count double.</span>`}
 function tryPlay(ti,k,p=0){
- if(NET.mode==='guest'){S.sel=null;render();return netSend({a:'play',ti,k})}
+ if(NET.mode==='guest'){if(S.sent===S.stamp)return;guestSent();S.sel=null;render();return netSend({a:'play',ti,k,st:S.stamp})}
  const t=S.players[p].hand[ti];if(!t)return;
  if(canPlay(t,k))return play(p,ti,k);
  penalize(`Wrong end. ${tstr(t)} can't go on the ${ARMS[k].k}: ${whyWrong(t,k)} <b class="pn">+${PEN}</b>`,p);
 }
 function knock(p=0){
- if(NET.mode==='guest')return netSend({a:'knock'});
+ if(NET.mode==='guest'){if(S.sent===S.stamp)return;guestSent();return netSend({a:'knock',st:S.stamp})}
  if(!legal(p).length)return pass(p);
  penalize(`You can't knock while a tile fits. <b class="pn">+${PEN}</b>`,p);
 }
@@ -784,7 +784,7 @@ function ovHTML(){
 <p>Dominoes for four, counting down from the double six to the double zero. Doubles unlock numbers. No hints: play on the wrong end and it costs you 12. Lowest score after seven rounds wins.</p>
 <p class="sub">You against Nana, Sipho and Dex.</p>
 ${store.games?`<div class="stats"><div><b>${store.games}</b>Games</div><div><b>${store.wins}</b>Wins</div><div><b>${store.best??'–'}</b>Best score</div></div>`:''}
-<div class="row"><button class="btn pri" data-a="new">Deal me in</button>${NET.lan?'<button class="btn" data-a="mpOpen">Play with friends</button>':''}<button class="btn" data-a="rules">How to play</button>${deferred?'<button class="btn" data-a="install">Install app</button>':''}</div>${isIOS&&!standalone?'<p class="sub inst">Play it like an app: tap Share, then Add to Home Screen.</p>':''}`;
+<div class="row"><button class="btn pri" data-a="new">Deal me in</button>${mpOK()?'<button class="btn" data-a="mpOpen">Play with friends</button>':''}<button class="btn" data-a="rules">How to play</button>${deferred?'<button class="btn" data-a="install">Install app</button>':''}</div>${isIOS&&!standalone?'<p class="sub inst">Play it like an app: tap Share, then Add to Home Screen.</p>':''}`;
  if(S.phase==='round'){const ws=roundWinners(),nm=ws.map(i=>i===0?'You':S.players[i].name),title=ws.length===1?`${nm[0]} won the round`:`${nm.slice(0,-1).join(', ')} and ${nm[nm.length-1]} tied the round`;return `<p class="sub">Round ${S.r+1} of 7 · double ${WORD[S.C]}</p><h2 id="ovT">${title}</h2>
 ${fcBanner()}<p>${S.winner===null?'Everyone knocked, so the fewest pips left takes it. ':''}Pips left in each hand go on the scoreboard, plus any penalties.</p>${resultRows(true)}
 ${NET.mode==='guest'?`<p class="sub wait">Waiting for ${hostName()} to deal round ${S.r+2}.</p>`:`<div class="row"><button class="btn pri" data-a="next">Deal round ${S.r+2} · double ${WORD[ROUNDS[S.r+1]]}</button></div>`}`}
@@ -910,14 +910,206 @@ $('#bNew').onclick=()=>{if(NET.mode!=='solo'){if(confirm(NET.mode==='host'?'Clos
 const roB=new ResizeObserver(()=>{if(S)drawBoard()});roB.observe($('#board'));
 $('#logo').innerHTML=tileG({x:0,y:0,w:1,h:2,a:6,b:6});
 
+/* tiny MQTT 3.1.1 client over WebSocket: QoS 0, retained messages, last will, auto-reconnect */
+function mqttClient(url,opt,on){
+ const te=new TextEncoder(),td=new TextDecoder(),{will}=opt||{};on=on||{};
+ const str=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]};
+ const vlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n)d|=128;o.push(d)}while(n);return o};
+ const pkt=(h,body)=>{const L=vlen(body.length),a=new Uint8Array(1+L.length+body.length);a[0]=h;a.set(L,1);a.set(body,1+L.length);return a};
+ const id='sd'+Math.random().toString(36).slice(2,12);
+ let ws=null,up=false,closed=false,tries=0,pid=1,ping=null,buf=new Uint8Array(0);const subs=new Set(),q=[];
+ const nextId=()=>{const p=pid;pid=pid%65535+1;return[p>>8,p&255]};
+ const sendSub=t=>ws.send(pkt(0x82,[...nextId(),...str(t),0]));
+ function open(){
+  if(closed)return;
+  try{ws=new WebSocket(url,['mqtt'])}catch(e){return retry()}
+  const w=ws;w.binaryType='arraybuffer';
+  w.onopen=()=>{
+   let flags=0x02;const pay=[...str(id)];
+   if(will){flags|=0x04|(will.retain?0x20:0);const m=te.encode(will.msg||'');pay.push(...str(will.topic),m.length>>8,m.length&255,...m)}
+   w.send(pkt(0x10,[...str('MQTT'),4,flags,0,90,...pay]));
+  };
+  w.onmessage=e=>{const d=new Uint8Array(e.data),n=new Uint8Array(buf.length+d.length);n.set(buf);n.set(d,buf.length);buf=n;parse()};
+  w.onclose=w.onerror=()=>{if(ws===w)drop()};
+ }
+ function drop(){
+  const w=ws;ws=null;if(w){w.onopen=w.onclose=w.onerror=w.onmessage=null;try{w.close()}catch(e){}}
+  clearInterval(ping);buf=new Uint8Array(0);
+  if(up){up=false;on.down&&on.down()}
+  retry();
+ }
+ function retry(){if(closed)return;tries++;setTimeout(open,Math.min(8000,400*2**Math.min(tries,5)))}
+ function parse(){
+  for(;;){
+   if(buf.length<2)return;
+   let m=1,v=0,i=1,b;
+   do{if(i>=buf.length)return;b=buf[i++];v+=(b&127)*m;m*=128}while(b&128);
+   if(buf.length<i+v)return;
+   const h=buf[0],body=buf.slice(i,i+v);buf=buf.slice(i+v);
+   const t=h>>4;
+   if(t===2){
+    if(body[1]!==0){closed=true;drop();on.error&&on.error('refused');return}
+    up=true;tries=0;clearInterval(ping);ping=setInterval(()=>{if(ws&&up)ws.send(new Uint8Array([0xC0,0]))},30000);
+    for(const s of subs)sendSub(s);
+    q.splice(0).forEach(x=>ws.send(x));
+    on.up&&on.up();
+   }else if(t===3){
+    const tl=body[0]<<8|body[1],topic=td.decode(body.subarray(2,2+tl));let o=2+tl;if((h>>1)&3)o+=2;
+    on.msg&&on.msg(topic,td.decode(body.subarray(o)),!!(h&1));
+   }
+  }
+ }
+ open();
+ return{
+  sub(t){if(subs.has(t))return;subs.add(t);if(up)sendSub(t)},
+  unsub(t){if(!subs.delete(t))return;if(up)ws.send(pkt(0xA2,[...nextId(),...str(t)]))},
+  pub(topic,payload,retain){const x=pkt(0x30|(retain?1:0),[...str(topic),...te.encode(payload)]);if(up)ws.send(x);else{q.push(x);if(q.length>40)q.shift()}},
+  close(){closed=true;if(ws&&up)try{ws.send(new Uint8Array([0xE0,0]))}catch(e){}up=false;drop()},
+  abort(){closed=true;up=false;drop()},
+  get up(){return up},
+};
+}
+
+/* online play with no server of our own: a free public MQTT broker passes messages between
+   browsers, and the host's browser does what server.js does on a Wi-Fi table (seats, the
+   open-tables list, noticing who dropped out). */
+const BROKER='wss://broker.hivemq.com:8884/mqtt',PFX='six-down-game/v1',topic=(...p)=>[PFX,...p].join('/');
+const rid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const CLOUD={
+ mq:null,will:'',room:null,code:'',ads:new Map(),pend:null,beat:null,sweep:null,heard:false,ht:null,
+ conn(will){
+  const key=will?will.topic:'';
+  if(this.mq&&this.will===key)return this.mq;
+  this.mq?.close();this.will=key;
+  return this.mq=mqttClient(BROKER,{will},{up:()=>this.onUp(),msg:(t,m,r)=>this.onMsg(t,m,r)});
+ },
+ close(){clearInterval(this.beat);clearInterval(this.sweep);clearTimeout(this.ht);this.mq?.close();this.mq=null;this.will='';this.room=null;this.pend=null;this.watching=false;this.ads.clear()},
+ say(o){this.mq?.pub(topic('t',NET.room,'in'),JSON.stringify({...o,tok:NET.token}))},
+ to(tok,o){this.mq?.pub(topic('t',this.room.code,'s',tok),JSON.stringify(o))},
+ onUp(){
+  if(NET.mode==='host'&&this.room)this.changed();
+  else if(NET.mode==='guest')this.say({a:'hello'});
+  if(this.watching&&UI.tables==null)setTimeout(()=>{if(UI.tables==null&&UI.v==='home'){UI.tables=[];lastOv='';drawOv()}},1500);
+ },
+ onMsg(t,m){
+  const p=t.split('/').slice(2);
+  if(p[0]==='tables'){
+   let a=null;if(m)try{a=JSON.parse(m)}catch(e){}
+   if(a)this.ads.set(p[1],a);else this.ads.delete(p[1]);
+   if(NET.mode==='guest'&&p[1]===NET.room){if(a)this.heard=true;else onNet({t:'hostgone'})}
+   return this.list();
+  }
+  if(p[0]!=='t'||p[1]!==(NET.room||this.code))return;
+  let x;try{x=JSON.parse(m)}catch(e){return}
+  if(p[2]==='in'){if(NET.mode==='host')this.hostIn(x);return}
+  if(x.t==='joined'||x.t==='err'){this.pend?.(x);return}
+  if(NET.mode==='guest'){this.heard=true;onNet(x)}
+ },
+ /* the open-tables list */
+ watchTables(){
+  if(this.watching&&this.mq)return;
+  this.watching=true;const mq=this.mq||this.conn(null);mq.sub(topic('tables','+'));
+  if(mq.up)this.onUp();
+ },
+ list(){
+  if(!this.watching||UI.v!=='home')return;
+  const T=[...this.ads.values()].filter(a=>a&&a.free>0&&a.code).sort((a,b)=>(a.started-b.started)||a.host.localeCompare(b.host));
+  if(JSON.stringify(T)!==JSON.stringify(UI.tables)){UI.tables=T;lastOv='';drawOv()}
+ },
+ /* host: same answers server.js gives */
+ async api(path,b){
+  if(path==='create'){
+   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code;
+   do{code=[...crypto.getRandomValues(new Uint8Array(4))].map(n=>A[n%A.length]).join('')}while(this.ads.has(code));
+   const tok=rid();this.room={code,seats:[{name:b.name,tok,on:true},null,null,null],started:false,r:0,over:false};
+   return{room:code,seat:0,token:tok};
+  }
+  if(path==='join'){
+   const code=String(b.room||'').toUpperCase(),tok=b.token||rid(),mq=this.conn(null);this.code=code;
+   const subs=[topic('t',code,'s',tok),topic('t',code,'all'),topic('tables',code)];subs.forEach(t=>mq.sub(t));
+   return new Promise((res,rej)=>{
+    const fail=c=>{this.pend=null;subs.forEach(t=>mq.unsub(t));rej(Object.assign(new Error(c),{code:c}))};
+    const tm=setTimeout(()=>fail('nocode'),7000);
+    this.pend=x=>{clearTimeout(tm);if(x.t==='err')return fail(x.error);this.pend=null;res({room:code,seat:x.seat,token:tok,started:x.started})};
+    mq.pub(topic('t',code,'in'),JSON.stringify({a:'join',tok,name:b.name}));
+   });
+  }
+  if(path==='start'){this.room.started=true;this.changed();return{ok:true}}
+  if(path==='info'){if(this.room){this.room.r=b.r|0;this.room.over=!!b.over;this.ad()}return{ok:true}}
+  return{ok:true};
+ },
+ open(){
+  clearInterval(this.beat);clearInterval(this.sweep);clearTimeout(this.ht);
+  if(NET.mode==='host'){
+   const R=this.room,mq=this.conn({topic:topic('tables',R.code),msg:'',retain:true});
+   R.seats.forEach((s,i)=>{if(s&&i)s.last=Date.now()});
+   mq.sub(topic('t',R.code,'in'));if(mq.up)this.changed();
+   this.sweep=setInterval(()=>this.sweepSeats(),3000);
+  }else{
+   const c=NET.room,mq=this.conn(null);this.code=c;
+   [topic('t',c,'s',NET.token),topic('t',c,'all'),topic('tables',c)].forEach(t=>mq.sub(t));
+   if(mq.up)this.say({a:'hello'});
+   this.beat=setInterval(()=>this.say({a:'beat'}),5000);
+   this.heard=false;this.ht=setTimeout(()=>{if(!this.heard&&NET.mode==='guest'&&online())mpGone('lost')},12000);
+  }
+ },
+ send(msg,to){
+  if(NET.mode==='guest')return this.say({a:'act',msg});
+  const R=this.room;if(!R)return;
+  if(to==='all')this.mq?.pub(topic('t',R.code,'all'),JSON.stringify({from:0,msg}));
+  else if(R.seats[to])this.to(R.seats[to].tok,{from:0,msg});
+ },
+ leave(){
+  if(NET.mode==='host'&&this.room){const c=this.room.code;this.mq?.pub(topic('t',c,'all'),JSON.stringify({t:'closed'}));this.mq?.pub(topic('tables',c),'',true)}
+  else if(NET.mode==='guest')this.say({a:'leave'});
+ },
+ hostIn(x){
+  const R=this.room;if(!R||typeof x.tok!=='string')return;
+  let i=R.seats.findIndex(s=>s&&s.tok===x.tok);
+  if(x.a==='join'){
+   if(i<0){
+    i=R.seats.findIndex((s,j)=>j>0&&!s);
+    if(i<0)return this.to(x.tok,{t:'err',error:'full'});
+    R.seats[i]={name:String(x.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,12)||`Player ${i+1}`,tok:x.tok};
+   }
+   Object.assign(R.seats[i],{on:true,last:Date.now()});
+   this.to(x.tok,{t:'joined',seat:i,started:R.started});onNet({t:'online',seat:i});this.changed();return;
+  }
+  if(i<1)return;
+  const st=R.seats[i],was=st.on;st.last=Date.now();
+  if(x.a==='leave'){R.seats[i]=null;return this.changed()}
+  if(x.a==='bye'){st.on=false;return this.changed()}
+  st.on=true;
+  if(!was||x.a==='hello'){onNet({t:'online',seat:i});this.changed()}
+  if(x.a==='act')onNet({from:i,msg:x.msg||{}});
+ },
+ sweepSeats(){
+  const R=this.room;if(!R)return;let ch=false;
+  R.seats.forEach((s,i)=>{if(i&&s&&s.on&&Date.now()-s.last>20000){s.on=false;ch=true}});
+  if(ch)this.changed();
+ },
+ changed(){
+  const R=this.room;if(!R)return;
+  const L={t:'lobby',code:R.code,started:R.started,seats:R.seats.map((s,i)=>s?{name:s.name,online:!i||!!s.on}:null)};
+  this.mq?.pub(topic('t',R.code,'all'),JSON.stringify(L));this.ad();onNet(L);
+ },
+ ad(){
+  const R=this.room;if(!R||!this.mq)return;
+  this.mq.pub(topic('tables',R.code),JSON.stringify({code:R.code,host:R.seats[0].name,free:R.seats.filter(s=>!s).length,started:R.started,r:R.r|0,over:!!R.over}),true);
+ },
+};
+addEventListener('pagehide',()=>{if(online()&&NET.mode==='guest')CLOUD.say({a:'bye'})});
+
 /* local-network multiplayer: the host's browser runs the game, everyone else sees their own seat */
-const NET={mode:'solo',lan:false,urls:[],fx:[],sent:{},q:{},lobby:null,hostAway:false};
+const NET={mode:'solo',via:'lan',lan:false,cloud:false,urls:[],fx:[],sent:{},q:{},lobby:null,hostAway:false};
+const mpOK=()=>NET.lan||NET.cloud,online=()=>NET.via==='cloud';
 const UI={v:null,err:'',code:'',msg:''};
 const SK='sixdown.mp';
 let leaving=false;addEventListener('pagehide',()=>{leaving=true});addEventListener('pageshow',()=>{leaving=false});
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fx(e){if(NET.mode==='host'&&S&&S.mp)NET.fx.push(e)}
 async function mpApi(path,body){
+ if(online())return CLOUD.api(path,body);
  const r=await fetch('mp/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));
  if(!r.ok)throw Object.assign(new Error(j.error||'net'),{code:j.error||'net'});
@@ -925,17 +1117,19 @@ async function mpApi(path,body){
 }
 function netSend(msg,to=0){
  if(NET.mode==='solo')return;
+ if(online())return CLOUD.send(msg,to);
  const body=JSON.stringify({room:NET.room,token:NET.token,to,msg});
  NET.q[to]=(NET.q[to]||Promise.resolve()).then(()=>fetch('mp/send',{method:'POST',headers:{'Content-Type':'application/json'},body})).catch(()=>{});
 }
 function saveSess(){
  try{
   if(NET.mode==='solo'){sessionStorage.removeItem(SK);sessionStorage.removeItem(SK+'S');return}
-  sessionStorage.setItem(SK,JSON.stringify({mode:NET.mode,room:NET.room,seat:NET.seat,token:NET.token,urls:NET.urls,lobby:NET.lobby}));
+  sessionStorage.setItem(SK,JSON.stringify({mode:NET.mode,via:NET.via,room:NET.room,seat:NET.seat,token:NET.token,urls:NET.urls,lobby:NET.lobby,croom:NET.mode==='host'&&online()?CLOUD.room:null}));
   if(NET.mode==='host'&&S.mp)sessionStorage.setItem(SK+'S',JSON.stringify({...S,rules:false,sel:null}));
  }catch(e){}
 }
 function connect(){
+ if(online())return CLOUD.open();
  NET.es?.close();
  const es=new EventSource(`mp/events?room=${NET.room}&token=${encodeURIComponent(NET.token)}`);NET.es=es;
  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}onNet(m)};
@@ -950,11 +1144,14 @@ async function reconnect(n){
   if(n<40)setTimeout(()=>reconnect(n+1),3000);else mpGone('lost');
  }
 }
+/* one move per view: a second tap waits for the host's answer, or 4 s if a message got lost */
+function guestSent(){const st=S.stamp;S.sent=st;setTimeout(()=>{if(S.sent===st)S.sent=null},4000)}
+const stampOf=()=>`${S.r}:${S.turn}:${S.arms.flat().length}:${S.passes}:${S.players.map(p=>p.pen).join('.')}`;
 /* what one seat is allowed to see: their own tiles, everyone's counts, the shared table */
 function viewFor(seat){
  const rot=i=>i==null?i:(i-seat+4)%4,reveal=S.phase==='round'||S.phase==='over';
  const players=[0,1,2,3].map(j=>{const a=(j+seat)%4,P=S.players[a];return{...P,name:a===seat?'You':(P.nick||P.name),human:a===seat,remote:false,hand:a===seat||reveal?P.hand:P.hand.map(()=>[0,0])}});
- return{...S,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick};
+ return{...S,players,turn:rot(S.turn),winner:rot(S.winner),opener:rot(S.opener),fc:S.fc&&{...S.fc,p:rot(S.fc.p)},msg:fmt(S.msg,seat),log:[],sel:null,rules:false,hint:S.turn===seat&&S.hint,earned:[],myPen:0,me:seat,host:S.players[0].nick,stamp:stampOf()};
 }
 function sync(){
  const ev=NET.fx;NET.fx=[];
@@ -1016,6 +1213,7 @@ function onAction(from,a){
  const P=S&&S.mp&&S.players[from];if(!P)return;
  if(a.a==='hello'){NET.sent[from]=null;return render()}
  if(S.phase!=='play'||S.turn!==from||!P.remote)return;
+ if(a.st!==stampOf())return; // made on a table that has moved on since
  if(a.a==='play'){const k=a.k|0,ti=a.ti|0;if(k<0||k>3||!P.hand[ti])return;tryPlay(ti,k,from)}
  else if(a.a==='knock')knock(from);
 }
@@ -1038,23 +1236,23 @@ function onState(m){
  }
  saveSess();
 }
-function toSolo(){NET.es?.close();NET.es=null;NET.mode='solo';NET.hostAway=false;NET.sent={};NET.fx=[];saveSess();gen++;botFor=null;S=demo();spOpen=false;$('#sp').hidden=true;lastOv=''}
+function toSolo(){NET.es?.close();NET.es=null;CLOUD.close();NET.mode='solo';NET.hostAway=false;NET.sent={};NET.fx=[];saveSess();gen++;botFor=null;S=demo();spOpen=false;$('#sp').hidden=true;lastOv=''}
 function mpGone(kind){toSolo();UI.v='msg';UI.msg=kind;render()}
-async function mpLeave(){const room=NET.room,token=NET.token;toSolo();UI.v=null;render();try{await mpApi('leave',{room,token})}catch(e){}}
+async function mpLeave(){const room=NET.room,token=NET.token;if(online()){CLOUD.leave();toSolo();UI.v=null;render();return}toSolo();UI.v=null;render();try{await mpApi('leave',{room,token})}catch(e){}}
 function readName(){
  const n=($('#fName')?.value||'').replace(/[<>&"'`]/g,'').trim().slice(0,12);
  UI.code=($('#fCode')?.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
  if(!n){UI.err='Type your name first, so the others know who you are.';UI.errAt='name';lastOv='';render();$('#fName')?.focus();return''}
  store.name=n;save();return n;
 }
-const NETERR='Could not reach the game server. Check that it is still running on the host computer.';
+const netErr=()=>online()?'Could not reach the online relay. Check your internet connection and try again.':'Could not reach the game server. Check that it is still running on the host computer.';
 async function mpHost(){
  const name=readName();if(!name)return;
  try{
   const j=await mpApi('create',{name});
   Object.assign(NET,{mode:'host',room:j.room,seat:0,token:j.token,lobby:{code:j.room,seats:[{name,online:true},null,null,null]}});
   UI.v='host';UI.err='';UI.share=false;lobbySeats();connect();saveSess();
- }catch(e){UI.err=NETERR;UI.errAt='code'}
+ }catch(e){UI.err=netErr();UI.errAt='code'}
  lastOv='';render();
 }
 async function mpJoin(){
@@ -1065,7 +1263,7 @@ async function mpJoin(){
   const j=await mpApi('join',{room:code,name});
   Object.assign(NET,{mode:'guest',room:j.room,seat:j.seat,token:j.token});
   UI.v='guest';UI.err='';lobbySeats();connect();saveSess();
- }catch(e){UI.err={nocode:`No table has the code ${code}. Check it with the host.`,full:'That table is full. Four players is the most.',started:'That game has already started. Ask the host to start a new one.'}[e.code]||NETERR}
+ }catch(e){UI.err={nocode:`No table has the code ${code}. Check it with the host.`,full:'That table is full. Four players is the most.',started:'That game has already started. Ask the host to start a new one.'}[e.code]||netErr()}
  lastOv='';render();
 }
 function mpSeats(){
@@ -1085,7 +1283,7 @@ function seatRows(){
 function lobbyHTML(){
  const code=NET.room;
  if(UI.v==='home')return `<h2 id="ovT">Play with friends</h2>
-<p>Everyone plays on their own phone, on this Wi-Fi. Bots play any empty seats.</p>
+<p>Everyone plays on their own phone, ${online()?'wherever they are':'on this Wi-Fi'}. Bots play any empty seats.</p>
 <label class="fld"><span>Your name</span><input id="fName" maxlength="12" autocomplete="nickname" enterkeyhint="done" value="${esc(store.name||'')}"></label>
 ${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
 <h3 class="lh"><span class="live" aria-hidden="true"></span>Open tables</h3>
@@ -1097,7 +1295,7 @@ ${UI.err&&UI.errAt!=='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
 <div class="row"><button class="btn ghost" data-a="mpBack">Back</button></div>`;
  if(UI.v==='host'){const L=NET.lobby?.seats||[],n=L.filter(Boolean).length,b=4-n;
   return `<p class="sub">You're hosting</p><h2 id="ovT">Table <span class="code">${code}</span></h2>
-<div class="inv">${qrSVG(joinLink())}<div><p class="join">Friends on this Wi-Fi scan the code, or open <b class="url">${esc(joinBase().replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and pick your table.</p><button class="btn sm" data-a="mpShare">${ICON_SHARE}Share link</button></div></div>
+<div class="inv">${qrSVG(joinLink())}<div><p class="join">Friends ${online()?'':'on this Wi-Fi '}scan the code, or open <b class="url">${esc(joinBase().replace(/^https?:\/\//,'').replace(/\/$/,''))}</b> and pick your table.</p><button class="btn sm" data-a="mpShare">${ICON_SHARE}Share link</button></div></div>
 ${shareHTML()}
 ${seatRows()}
 <div class="row"><button class="btn pri" data-a="mpStart">${b?`Start with ${b} ${b===1?'bot':'bots'}`:'Start game'}</button><button class="btn ghost" data-a="mpLeave">Close table</button></div>`}
@@ -1105,20 +1303,21 @@ ${seatRows()}
   return `<p class="sub">Table <span class="code">${code}</span></p><h2 id="ovT">You're in</h2>
 <p class="join">${NET.lobby?.started?`Taking your seat. You play on with the bot's tiles and score.`:`Waiting for ${esc(h)} to start the game.`}</p>${seatRows()}
 <div class="row"><button class="btn ghost" data-a="mpLeave">Leave table</button></div>`}
- const t={closed:['Table closed','The host closed the table. You can host your own or join another.'],lost:['Lost the table','The connection to the table dropped and could not come back. The game server may have stopped.']}[UI.msg]||['Table closed',''];
+ const t={closed:['Table closed','The host closed the table. You can host your own or join another.'],lost:['Lost the table',online()?'That table is no longer open. The host may have closed their game.':'The connection to the table dropped and could not come back. The game server may have stopped.']}[UI.msg]||['Table closed',''];
  return `<h2 id="ovT">${t[0]}</h2><p>${t[1]}</p><div class="row"><button class="btn pri" data-a="mpHome">Back to start</button></div>`;
 }
 /* the address phones should use: the one this page came from, unless that's this computer only */
 function joinBase(){
  const loc=/^(localhost|127\.|\[::1\])/.test(location.hostname);
- return !loc?location.origin+'/':(NET.urls[0]||location.origin+'/');
+ const here=location.origin+location.pathname.replace(/[^/]*$/,'');
+ return online()||!loc?here:(NET.urls[0]||here);
 }
 const joinLink=()=>`${joinBase()}?join=${NET.room}`;
 const ICON_SHARE='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
-function shareText(){return `Join my Six Down table: ${joinLink()} (code ${NET.room}). Same Wi-Fi only.`}
+function shareText(){return `Join my Six Down table: ${joinLink()} (code ${NET.room}).${online()?'':' Same Wi-Fi only.'}`}
 async function mpShare(){
  if(navigator.share){
-  try{await navigator.share({title:'Six Down',text:`Join my Six Down table, code ${NET.room}. Same Wi-Fi only.`,url:joinLink()});return}
+  try{await navigator.share({title:'Six Down',text:`Join my Six Down table, code ${NET.room}.${online()?'':' Same Wi-Fi only.'}`,url:joinLink()});return}
   catch(e){if(e.name==='AbortError')return}
  }
  UI.share=!UI.share;lastOv='';drawOv();
@@ -1143,12 +1342,13 @@ function shareHTML(){
 <a class="btn" href="mailto:?subject=${encodeURIComponent('Join my Six Down table')}&amp;body=${t}">Email</a>
 <button class="btn" data-a="mpCopy">Copy link</button></div>`;
 }
-/* open tables on this Wi-Fi, refreshed while the Play with friends screen is up */
+/* open tables, kept current while the Play with friends screen is up */
 let tPoll=null;
 function pollTables(){
+ if(online())return CLOUD.watchTables();
  if(tPoll)return;
  const tick=()=>{
-  if(UI.v!=='home'||NET.mode!=='solo'||!NET.lan){tPoll=null;return}
+  if(UI.v!=='home'||NET.mode!=='solo'||!NET.lan||online()){tPoll=null;return}
   fetch('mp/tables',{cache:'no-store'}).then(r=>r.json()).then(j=>{
    const T=j.tables||[];
    if(JSON.stringify(T)!==JSON.stringify(UI.tables)){UI.tables=T;if(UI.v==='home'){lastOv='';drawOv()}}
@@ -1158,8 +1358,8 @@ function pollTables(){
 }
 function tablesHTML(){
  const T=UI.tables;
- if(T==null)return `<p class="tnone">Looking for tables on this Wi-Fi…</p>`;
- if(!T.length)return `<p class="tnone">No open tables yet. Host one and it shows up here for everyone on this Wi-Fi.</p>`;
+ if(T==null)return `<p class="tnone">Looking for tables…</p>`;
+ if(!T.length)return `<p class="tnone">No open tables yet. Host one and it shows up here for ${online()?'everyone playing Six Down':'everyone on this Wi-Fi'}.</p>`;
  return `<ul class="tbls">${T.map(t=>{
   const seats=`${t.free} ${t.free===1?'seat':'seats'}`;
   const st=!t.started?`Waiting to start · ${seats} free`:t.over?`Between games · ${seats} free`:`Round ${t.r+1} of 7 · ${t.free} bot ${t.free===1?'seat':'seats'}`;
@@ -1223,7 +1423,7 @@ if('serviceWorker' in navigator&&isSecureContext)addEventListener('load',()=>nav
 function start(data){
  let sess=null;try{sess=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
  if(sess&&sess.token){
-  Object.assign(NET,sess);
+  Object.assign(NET,sess);if(NET.via==='cloud'){NET.cloud=true;if(sess.croom)CLOUD.room=sess.croom}
   let saved=null;try{saved=NET.mode==='host'?JSON.parse(sessionStorage.getItem(SK+'S')||'null'):null}catch(e){}
   if(saved){S=saved;connect();render();if(S.phase==='intro')showSplash();if(S.phase==='play')step()}
   else{S=demo();UI.v=NET.mode;connect();render()}
@@ -1234,12 +1434,17 @@ function start(data){
  if(S.phase==='intro')showSplash();
  if(S.phase==='play')step();
 }
-fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
- if(!j||!j.ok)return;NET.lan=true;NET.urls=j.urls||[];
+/* served by server.js: play over this Wi-Fi. Anywhere else (GitHub Pages): play online through the relay */
+function mpReady(){
  const q=new URLSearchParams(location.search).get('join');
  if(q&&NET.mode==='solo'&&!UI.v){UI.v='home';UI.code=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);UI.codeSet=true}
  lastOv='';if(S)render();
-}).catch(()=>{});
+}
+function goOnline(){if(typeof WebSocket==='undefined'||location.protocol==='file:')return;NET.cloud=true;if(NET.mode==='solo')NET.via='cloud';mpReady()}
+fetch('mp/hello',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+ if(!j||!j.ok)return goOnline();
+ NET.lan=true;NET.urls=j.urls||[];if(NET.mode==='solo')NET.via='lan';mpReady();
+}).catch(goOnline);
 if(/[?&]test\b/.test(location.search))window.__sd={get S(){return S},legal,tryPlay,knock,NET,UI};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

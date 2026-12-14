@@ -9,7 +9,17 @@ It runs in any modern browser and is built phone-first. On a phone you can insta
 - **Android (Chrome):** tap **Install app** on the start screen, or use the browser menu and choose *Add to Home screen*.
 - **iPhone (Safari):** tap **Share**, then **Add to Home Screen**.
 
-## Play with friends on your Wi-Fi
+## Play with friends online
+
+Open https://commonfarrier.github.io/six-down/ on each phone and tap **Play with friends**. It works from anywhere, not just the same Wi-Fi, and needs no setup.
+
+1. One person types a name and taps **Host a table**. They get a four-letter code, a QR code and a **Share link** button.
+2. Friends scan the QR code, tap the shared link, pick the table from **Open tables**, or type the code.
+3. The host taps **Start**. Bots play any seats nobody took, and anyone can take over a bot's seat mid-game from the Open tables list.
+
+The host's phone runs the game. The messages between phones pass through HiveMQ's free public MQTT broker (`broker.hivemq.com`), so there's no server of our own to run. The broker is public and unencrypted inside its WebSocket connection: someone who knows how could watch a table's messages, including hands. That's fine for a friendly game, but don't use it for anything private, and expect the odd hiccup from a free service.
+
+## Play with friends on your Wi-Fi (no internet needed)
 
 Up to four people can play together, each on their own phone or laptop, as long as everyone is on the same Wi-Fi. Bots take any empty seats, so two people get two bots.
 
@@ -32,7 +42,7 @@ Tables that have already started stay in the Open tables list while a bot still 
 
 The host's device runs the game and sends each player only their own tiles. On plain-http addresses like these, phones don't offer their built-in share sheet, so **Share link** shows its own WhatsApp, Messages, Email and Copy buttons instead. If someone's phone drops off, a bot plays their seat until they reconnect; reloading the page puts them back in their seat. If the host leaves, the table closes.
 
-The online version at github.io doesn't have a server, so multiplayer only shows up when the game is opened from `node server.js`.
+Opened from `node server.js`, the game uses that server and stays on your Wi-Fi. Opened anywhere else, like GitHub Pages, it plays online as described above.
 
 ## How to play
 
@@ -53,6 +63,6 @@ The online version at github.io doesn't have a server, so multiplayer only shows
 | `manifest.webmanifest` | Lets phones install it as an app |
 | `sw.js` | Caches the game so it works offline |
 | `icons/` | Home-screen and browser icons |
-| `server.js` | The local-network server for multiplayer: serves the game and passes moves between players. No dependencies |
+| `server.js` | Optional local-network server: serves the game and passes moves between players on one Wi-Fi, with no internet. No dependencies |
 
 No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.
