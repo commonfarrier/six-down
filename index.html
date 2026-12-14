@@ -210,6 +210,7 @@ footer{background:var(--walnut);color:#f3e9e3;padding:14px max(16px,env(safe-are
 .rr .x2{display:block;font-style:normal;font-size:12px;color:#8a5f22;font-weight:600}
 .fcb{display:flex;align-items:center;gap:14px;margin:12px 0 14px;padding:12px 14px;border-radius:10px;background:#f1d69040;border:1px solid #c99a4a80}
 .fcb svg{width:24px;height:48px;flex:none;overflow:visible}
+.fcb.two{gap:8px}.fcb.two>div{margin-left:6px}
 .fcb b{display:block;font:800 22px/1.1 var(--disp);letter-spacing:.01em;color:#6b4a1a;line-height:1.1;margin-bottom:2px}
 .fcb div{font-size:14px;line-height:1.4}
 .rr .tot{font:800 28px/1 var(--disp);font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
@@ -337,7 +338,8 @@ const BADGES=[
  {id:'boss',n:1,name:'Lowest at the table',d:'Win a game.'},
  {id:'back',n:5,name:'Comeback',d:'Win after sitting last at halfway.'},
  {id:'sharp',n:4,name:'Sharp eye',d:'Finish a game without a single penalty.'},
- {id:'circle',n:6,name:'Full Circle',d:'Go out with the same number on all four ends.'}];
+ {id:'circle',n:6,name:'Full Circle',d:'Go out with the same number on all four ends.'},
+ {id:'pair',n:2,name:'Two Pair',d:'Go out with two matching pairs on the ends.'}];
 const PIPS={0:[],1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
 
 /* storage */
@@ -452,6 +454,12 @@ function canPlay(t,k){
  return t[0]===t[1]||S.opened[e];
 }
 function legal(p){const out=[];S.players[p].hand.forEach((t,i)=>ARMS.forEach((_,k)=>{if(canPlay(t,k))out.push({t:i,k})}));return out}
+function bonusOf(ends,p){
+ const c={};ends.forEach(e=>c[e]=(c[e]||0)+1);const ks=Object.keys(c).map(Number).sort((a,b)=>b-a);
+ if(ks.length===1&&S.opened[ks[0]])return{p,kind:'circle',v:ks[0]};
+ if(ks.length===2&&c[ks[0]]===2&&S.opened[ks[0]]&&S.opened[ks[1]])return{p,kind:'pair',v:ks[0],w:ks[1]};
+ return null;
+}
 const NUMW=v=>v===0?'blanks':v===1?'a one':'a '+['','','two','three','four','five','six'][v];
 const who=p=>S.players[p].human?'You':S.players[p].name;
 const tstr=t=>`${t[0]}-${t[1]}`;
@@ -514,11 +522,12 @@ function play(p,ti,k){
  if(P.human&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
  if(!P.hand.length){
   S.winner=p;
-  const v=endVal(0);
-  if(closed()&&S.arms.every((_,j)=>endVal(j)===v)&&S.opened[v]){
-   S.fc={p,v};log(`Full Circle! Every end shows ${NUMW(v)}, so everyone else's pips count double.`);
-   tq.unshift(`${vTile(v,v,'dbl')}<span class="fct"><b>Full Circle.</b> Every end shows ${NUMW(v)}. Pips count double.</span>`);toastNext();
-   later(sWin,350);if(p===0)unlock('circle');
+  S.fc=closed()?bonusOf(S.arms.map((_,j)=>endVal(j)),p):null;
+  if(S.fc){
+   const {kind,v,w}=S.fc,circle=kind==='circle';
+   log(circle?`Full Circle! Every end shows ${NUMW(v)}, so everyone else's pips count double.`:`Two Pair! The ends show two ${NUM[v]} and two ${NUM[w]}, so everyone else's pips count double.`);
+   tq.unshift(`${vTile(v,v,'dbl')}${circle?'':vTile(w,w,'dbl')}<span class="fct"><b>${circle?'Full Circle':'Two Pair'}.</b> ${circle?`Every end shows ${NUMW(v)}`:`Two ${NUM[v]}, two ${NUM[w]}`}. Pips count double.</span>`);toastNext();
+   later(sWin,350);if(p===0)unlock(circle?'circle':'pair');
   }
   render();return later(endRound,S.fc?2200:800);
  }
@@ -701,13 +710,14 @@ function rulesHTML(){return `<h2 id="ovT">How to play</h2>
 <li><b>If you can play, you must.</b> Press Knock only when nothing fits; that's free. Knock while holding a tile that fits, or put a tile on the wrong end, and it's +12. Your turn is never skipped: after a mistake the tiles that fit glow gold until you play one.</li>
 <li><b>End of a round.</b> The round ends when someone plays their last tile, or when everyone knocks in a row.</li>
 <li><b>Full Circle.</b> Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count <b>double</b> that round.</li>
+<li><b>Two Pair.</b> Go out with the four ends showing two matching pairs, like 6, 6, 2, 2, with both of those doubles already down, and everyone else's pips count <b>double</b> too.</li>
 <li><b>Lowest score wins.</b> The pips left in your hand are added to your score. After the 0-0 round, the lowest total takes the game.</li>
 </ol><div class="row"><button class="btn pri" data-a="closeRules">Back to the table</button></div>`}
 function badgeGrid(){return `<div class="badges">${BADGES.map(b=>`<div class="bd ${store.badges[b.id]?'got':''} ${S.earned.includes(b.id)&&store.badges[b.id]>Date.now()-6e5?'new':''}">${vTile(b.n,b.n)}<div><b>${b.name}</b>${b.d}</div></div>`).join('')}</div>`}
 function resultRows(showTiles){
  const r=ranks(),ord_=S.players.map((p,i)=>i).sort((a,b)=>S.players[a].score-S.players[b].score);
  return `<div class="res">${ord_.map(i=>{const p=S.players[i];return `<div class="rr ${p.human?'me':''}"><span class="pl">${r[i]}</span><span class="av" style="--c:${p.col}" aria-hidden="true">${p.name[0]}</span><div><div class="nm">${p.name}</div>${showTiles?`<div class="mt">${p.hand.length?p.hand.map(t=>hTile(t[0],t[1])).join(''):'<span class="add">No tiles left</span>'}</div>`:''}</div><span class="add">+${p.last}${p.x2&&showTiles?`<em class="x2">${p.raw} × 2</em>`:''}${p.pen?`<br>+${p.pen} penalty`:''}</span><b class="tot">${p.score}</b></div>`}).join('')}</div>`}
-function fcBanner(){if(!S.fc)return'';const {p,v}=S.fc;return `<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${p===0?'You':S.players[p].name} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`}
+function fcBanner(){if(!S.fc)return'';const {p,v,w,kind}=S.fc,nm=p===0?'You':S.players[p].name;return kind==='circle'?`<div class="fcb">${vTile(v,v,'dbl')}<div><b>Full Circle</b>${nm} went out with ${NUMW(v)} on all four ends. Everyone else's pips count double this round.</div></div>`:`<div class="fcb two">${vTile(v,v,'dbl')}${vTile(w,w,'dbl')}<div><b>Two Pair</b>${nm} went out with two ${NUM[v]} and two ${NUM[w]} on the ends, both doubles down. Everyone else's pips count double this round.</div></div>`}
 function ovHTML(){
  if(S.rules)return rulesHTML();
  if(S.phase==='start')return `<h2 id="ovT">Six Down</h2>

@@ -17,7 +17,8 @@ It runs in any modern browser and is built phone-first. On a phone you can insta
 4. **If you can play, you must.** There are no hints. Drag a tile onto an end, or tap it and then the end. Put a tile on an end that can't take it, or knock while holding a tile that fits, and you get **+12 penalty points**. Your turn isn't skipped: after a mistake, the tiles that fit glow gold until you play one.
 5. **Knock when nothing fits.** Knocking passes your turn for free. If everyone knocks in a row, the round is blocked and the fewest pips left wins it.
 6. **Full Circle.** Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count double that round.
-7. **Lowest score wins.** The pips left in your hand are added to your score. After the 0-0 round, the lowest total is the overall winner.
+7. **Two Pair.** Go out with the four ends showing two matching pairs, like 6, 6, 2, 2, with both of those doubles already down, and everyone else's pips count double too.
+8. **Lowest score wins.** The pips left in your hand are added to your score. After the 0-0 round, the lowest total is the overall winner.
 
 ## What's in here
 
