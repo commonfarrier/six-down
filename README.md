@@ -14,9 +14,10 @@ It runs in any modern browser and is built phone-first. On a phone you can insta
 1. **Seven rounds, counting down.** Round one opens on the 6-6, round two on the 5-5, all the way to the 0-0.
 2. **Close the circle.** Whoever holds the round's double sets it in the centre. The first four plays fill its four sides, each with a tile carrying that number.
 3. **Doubles unlock numbers.** Every number is locked until its double is on the table. Play the 3-3 on an end showing 3 and threes are open for everyone, on any end, for the rest of the round.
-4. **If you can play, you must.** There are no hints. Put a tile on an end that can't take it, or knock while holding a tile that fits, and you get **+12 penalty points**. Your turn isn't skipped: after a mistake, the tiles that fit glow gold until you play one.
+4. **If you can play, you must.** There are no hints. Drag a tile onto an end, or tap it and then the end. Put a tile on an end that can't take it, or knock while holding a tile that fits, and you get **+12 penalty points**. Your turn isn't skipped: after a mistake, the tiles that fit glow gold until you play one.
 5. **Knock when nothing fits.** Knocking passes your turn for free. If everyone knocks in a row, the round is blocked and the fewest pips left wins it.
-6. **Lowest score wins.** The pips left in your hand are added to your score. After the 0-0 round, the lowest total is the overall winner.
+6. **Full Circle.** Play your last tile so that all four ends show the same number, with that number's double already down, and everyone else's leftover pips count double that round.
+7. **Lowest score wins.** The pips left in your hand are added to your score. After the 0-0 round, the lowest total is the overall winner.
 
 ## What's in here
 
