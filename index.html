@@ -82,6 +82,20 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:14px;padding:14p
 #zoom .zm svg{width:100%;height:100%;display:block}
 @keyframes zmIn{from{opacity:0;transform:scale(.92)}}
 /* tournaments */
+/* friends */
+.frl li{grid-template-columns:32px minmax(0,1fr) auto}
+.frme{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:12px 0 0;font-size:14px;color:var(--mute)}
+.frme .code{font-size:18px}
+.frme .lk{padding:10px 6px}
+#fnote{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));margin-inline:auto;width:min(496px,calc(100vw - 20px));z-index:20;display:grid;grid-template-columns:36px minmax(0,1fr) auto 44px;align-items:center;gap:10px;padding:8px 4px 8px 12px;box-sizing:border-box;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 14px 34px #00000055;transform:translateY(calc(-100% - 24px));visibility:hidden;transition:transform .3s cubic-bezier(.23,1,.32,1),visibility 0s .3s}
+#fnote.on{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.23,1,.32,1)}
+#fnote .av{width:36px;height:36px;font-size:18px}
+#fnote .fn{min-width:0}
+#fnote .fn b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+#fnote .fn small{display:block;font-size:13px;color:var(--mute)}
+#fnote .ib .i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.frl .ib .i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){#fnote,#fnote.on{transition:none}}
 .tback .i,.tav .i,.tcup .i,.tm .i,.ib .i,.tgline .i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tback{display:inline-flex;align-items:center;gap:4px;margin:8px 0 0 -8px;padding:10px 8px}
 .tback .i{width:18px;height:18px}
@@ -686,6 +700,7 @@ body:has(#shell:not([hidden]))>:is(header,main,footer){visibility:hidden}
 <div id="sp" hidden role="dialog" aria-modal="true" aria-labelledby="spT"></div>
 <div id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winT"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="fnote" role="status" aria-live="polite" aria-hidden="true" inert></div>
 
 <script>
 {
@@ -1665,6 +1680,7 @@ function onAct(e){
  else if(a==='mpStart')mpStart();
  else if(a==='mpLeave')mpLeave();
  else if(a[0]==='t'&&a[1]>='A'&&a[1]<='Z')tourAct(a,el);
+ else if(a.startsWith('fr')&&a[2]>='A'&&a[2]<='Z')friendAct(a,el);
  else if(a==='mpBack'||a==='mpHome'){UI.v=VIEW.tab==='tables'?'home':null;UI.err='';render()}
  else if(a==='rules'){S.rules=true;render()}
  else if(a==='tut'){S.rules=false;startTut()}
@@ -1686,6 +1702,7 @@ function onAct(e){
 $('#ov').addEventListener('click',onAct);
 $('#coach').addEventListener('click',onAct);
 $('#shell').addEventListener('click',onAct);
+$('#fnote').addEventListener('click',onAct);
 document.addEventListener('keydown',e=>{if(winOpen&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();return winClose()}if(winOpen&&e.key==='Tab'){e.preventDefault();return}if(spOpen&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();return closeSplash()}if(e.key==='Escape'&&!$('#snd').hidden){$('#snd').hidden=true;$('#bSound').setAttribute('aria-expanded','false');$('#bSound').focus();return}if(e.key==='Escape'){if(S.rules){S.rules=false;render()}else if(S.sel!=null){S.sel=null;render()}}});
 $('#shell').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='fCode'||(e.target.id==='fName'&&$('#fCode').value))){e.preventDefault();mpJoin()}if(e.key==='Enter'&&e.target.id==='pName')e.target.blur()});
 $('#shell').addEventListener('change',e=>{
@@ -1949,6 +1966,7 @@ const CLOUD={
   if(p[0]==='tables'){
    let a=null;if(m)try{a=JSON.parse(m)}catch(e){}
    if(a)this.ads.set(p[1],a);else this.ads.delete(p[1]);
+   clearTimeout(this.fw);this.fw=setTimeout(()=>{if(NET.mode==='solo')friendScan([...this.ads.values()])},250);
    if(NET.mode==='guest'&&p[1]===NET.room){
     if(!a)onNet({t:'hostgone'});
     else{this.heard=true;if((a.ep|0)>NET.ep)onNet({t:'newhost',seat:a.hs|0,ep:a.ep|0})}
@@ -1984,7 +2002,7 @@ const CLOUD={
   if(path==='create'){
    const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code;
    do{code=[...crypto.getRandomValues(new Uint8Array(4))].map(n=>A[n%A.length]).join('')}while(this.ads.has(code));
-   const tok=rid();this.room={code,seats:[{name:b.name,tok,on:true},null,null,null],started:false,r:0,over:false,hs:0,ep:0};
+   const tok=rid();this.room={code,seats:[{name:b.name,tok,on:true,fc:b.fc},null,null,null],started:false,r:0,over:false,hs:0,ep:0};
    return{room:code,seat:0,token:tok};
   }
   if(path==='join'){
@@ -1992,7 +2010,7 @@ const CLOUD={
    const subs=[topic('t',code,'s',tok),topic('t',code,'all'),topic('tables',code)];subs.forEach(t=>mq.sub(t));
    return new Promise((res,rej)=>{
     // ask again until the host answers: on a busy relay a reply can go missing
-    const ask=()=>mq.pub(topic('t',code,'in'),JSON.stringify({a:'join',tok,name:b.name})),again=setInterval(ask,2000);
+    const ask=()=>mq.pub(topic('t',code,'in'),JSON.stringify({a:'join',tok,name:b.name,fc:b.fc})),again=setInterval(ask,2000);
     const fail=c=>{clearInterval(again);this.pend=null;subs.forEach(t=>mq.unsub(t));rej(Object.assign(new Error(c),{code:c}))};
     const tm=setTimeout(()=>fail('nocode'),12000);
     this.pend=x=>{clearTimeout(tm);clearInterval(again);if(x.t==='err')return fail(x.error);this.pend=null;res({room:code,seat:x.seat,token:tok,started:x.started})};
@@ -2036,7 +2054,7 @@ const CLOUD={
     if(R.started&&!R.over&&R.open===false)return this.to(x.tok,{t:'err',error:'late'});
     i=R.seats.findIndex((s,j)=>j!==(R.hs|0)&&!s);
     if(i<0)return this.to(x.tok,{t:'err',error:'full'});
-    R.seats[i]={name:String(x.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,12)||`Player ${i+1}`,tok:x.tok};
+    R.seats[i]={name:String(x.name||'').replace(/[<>&"'`]/g,'').trim().slice(0,12)||`Player ${i+1}`,tok:x.tok,fc:FCODE.test(x.fc||'')?x.fc:''};
    }
    Object.assign(R.seats[i],{on:true,last:Date.now()});
    this.to(x.tok,{t:'joined',seat:i,started:R.started});onNet({t:'online',seat:i});this.changed();return;
@@ -2063,7 +2081,7 @@ const CLOUD={
  },
  ad(){
   const R=this.room;if(!R||!this.mq)return;
-  this.mq.pub(topic('tables',R.code),JSON.stringify({code:R.code,host:R.seats[R.hs|0]?.name||'Host',hs:R.hs|0,ep:R.ep|0,free:R.seats.filter(s=>!s).length,started:R.started,r:R.r|0,over:!!R.over,open:R.open!==false}),true);
+  this.mq.pub(topic('tables',R.code),JSON.stringify({code:R.code,host:R.seats[R.hs|0]?.name||'Host',hs:R.hs|0,ep:R.ep|0,free:R.seats.filter(s=>!s).length,fr:Object.fromEntries(R.seats.filter(s=>s&&s.fc).map(s=>[s.fc,s.name])),started:R.started,r:R.r|0,over:!!R.over,open:R.open!==false}),true);
  },
  /* a player takes over hosting: the snapshot they were sent has every seat's token */
  promote(seats,oldHs){
@@ -2334,7 +2352,7 @@ const netErr=()=>online()?'Could not reach the online relay. Check your internet
 async function mpHost(){
  const name=readName();if(!name)return;
  try{
-  const j=await mpApi('create',{name});
+  const j=await mpApi('create',{name,fc:myFc()});
   Object.assign(NET,{mode:'host',room:j.room,seat:0,token:j.token,lobby:{code:j.room,seats:[{name,online:true},null,null,null]}});
   UI.v='host';UI.err='';UI.share=false;lobbySeats();connect();saveSess();
  }catch(e){UI.err=netErr();UI.errAt='code'}
@@ -2345,7 +2363,7 @@ async function mpJoin(){
  const code=UI.code;UI.errAt='code';
  if(code.length!==4){UI.err='Table codes are 4 letters and numbers. Ask the host for theirs.';lastOv='';render();$('#fCode')?.focus();return}
  try{
-  const j=await mpApi('join',{room:code,name});
+  const j=await mpApi('join',{room:code,name,fc:myFc()});
   Object.assign(NET,{mode:'guest',room:j.room,seat:j.seat,token:j.token});
   UI.v='guest';UI.err='';lobbySeats();connect();saveSess();
  }catch(e){UI.err={nocode:`No table has the code ${code}. Check it with the host.`,full:'That table is full. Four players is the most.',late:`That game is past the 4-4 round, so it's too late to join. Wait for the next game, or host your own.`,started:'That game has already started. Ask the host to start a new one.'}[e.code]||netErr()}
@@ -2377,7 +2395,8 @@ ${UI.err&&UI.errAt==='name'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
 <div class="row"><button class="btn pri" data-a="mpHost">Host a table</button></div>
 <div class="or"><span>or join with a code</span></div>
 <div class="jn"><label class="fld"><span>Table code</span><input id="fCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" value="${esc(UI.code)}"></label><button class="btn" data-a="mpJoin">Join table</button></div>
-${UI.err&&UI.errAt!=='name'&&UI.errAt!=='tour'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+${UI.err&&UI.errAt!=='name'&&UI.errAt!=='tour'&&UI.errAt!=='friend'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+${friendsHTML()}
 ${tourListHTML()}`;
  if(UI.v==='tour')return tourHTML();
  if(UI.v==='tnew')return tourNewHTML();
@@ -2439,7 +2458,7 @@ function pollTables(){
  const tick=()=>{
   if(UI.v!=='home'||NET.mode!=='solo'||!NET.lan||online()){tPoll=null;return}
   fetch('mp/tables',{cache:'no-store'}).then(r=>r.json()).then(j=>{
-   const T=j.tables||[];
+   const T=j.tables||[];friendScan(T);
    if(JSON.stringify(T)!==JSON.stringify(UI.tables)){UI.tables=T;if(UI.v==='home'){lastOv='';drawOv()}}
   }).catch(()=>{}).finally(()=>{if(tPoll)tPoll=setTimeout(tick,2500)});
  };
@@ -2660,6 +2679,94 @@ async function tourShare(){
  const done=()=>{UI.tmsg=u?'Invite link copied.':`Code ${code} copied.`;render()};
  if(navigator.clipboard&&isSecureContext)navigator.clipboard.writeText(u||code).then(done,()=>oldCopy(u||code,done));else oldCopy(u||code,done);
 }
+
+/* friends: add someone by their friend code. While the app is open it watches the tables list, which carries the
+   friend code of everyone seated, and tells you when a friend is at a table with a seat free. */
+const FCODE=/^[A-Z0-9]{6}$/;
+const myFc=()=>{if(!store.fc){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';store.fc=[...crypto.getRandomValues(new Uint8Array(6))].map(n=>A[n%A.length]).join('');save()}return store.fc};
+const FR={seen:new Set(),live:{},ht:null};
+const frName=f=>f.n||`Friend ${f.c}`;
+function friendScan(T){
+ const F=store.friends||[];if(!F.length)return;
+ const live={};let named=false;
+ for(const t of T||[]){
+  if(!t||!t.code||t.code===NET.room||!t.fr)continue;
+  const ok=t.free>0&&!(t.started&&!t.over&&t.open===false);
+  for(const f of F){
+   if(!(f.c in t.fr))continue;
+   const nm=String(t.fr[f.c]||'').slice(0,12);if(nm&&nm!==f.n){f.n=nm;named=true}
+   live[f.c]={code:t.code,host:t.host,own:t.host===nm,ok,free:t.free|0,on:!!t.started&&!t.over};
+   const k=f.c+'@'+t.code;if(ok&&!FR.seen.has(k)){FR.seen.add(k);friendAlert(f,live[f.c])}
+  }
+ }
+ if(named)save();
+ if(JSON.stringify(live)!==JSON.stringify(FR.live)){FR.live=live;if(VIEW.tab==='tables'&&UI.v==='home'&&!VIEW.game)render()}
+}
+function friendWatch(){
+ if(!(store.friends||[]).length||NET.mode!=='solo'||(document.hidden&&!store.falert))return;
+ if(online())CLOUD.watchTables();
+ else if(NET.lan)fetch('mp/tables',{cache:'no-store'}).then(r=>r.json()).then(j=>friendScan(j.tables)).catch(()=>{});
+}
+setInterval(friendWatch,5000);setTimeout(friendWatch,1500);
+const frWhere=L=>L.own?'opened a table':`is at ${L.host}'s table`;
+const frSeats=L=>L.on?`Game on · take a bot's seat`:`${L.free} ${L.free===1?'seat':'seats'} free`;
+function friendAlert(f,L){
+ if(NET.mode!=='solo')return;
+ const n=frName(f),N=$('#fnote');
+ N.innerHTML=`<span class="av" style="--c:${tCol(f.c)}" aria-hidden="true">${esc(n[0])}</span><span class="fn"><b>${esc(n)} ${esc(frWhere(L))}</b><small>${esc(frSeats(L))}</small></span><button class="btn sm pri" data-a="frJoin" data-code="${esc(L.code)}">Join</button><button class="ib" data-a="frX" aria-label="Dismiss">${svgI(P_X)}</button>`;
+ N.classList.add('on');N.removeAttribute('aria-hidden');N.inert=false;
+ clearTimeout(FR.ht);FR.ht=setTimeout(fnoteHide,15000);
+ if(!store.mute)sOpen();
+ if(document.hidden&&store.falert&&'Notification' in window&&Notification.permission==='granted')sysNote(`${n} ${frWhere(L)}`,`${frSeats(L)}. Tap to join.`,L.code);
+}
+function fnoteHide(){const N=$('#fnote');N.classList.remove('on');N.setAttribute('aria-hidden','true');N.inert=true}
+function sysNote(title,body,code){
+ const o={body,tag:'sd-'+code,icon:'icons/icon-192.png',data:{join:code}};
+ try{
+  if(navigator.serviceWorker?.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(()=>{});
+  else{const n=new Notification(title,o);n.onclick=()=>{focus();n.close();friendJoin(code)}}
+ }catch(e){}
+}
+async function friendJoin(code){
+ fnoteHide();if(NET.mode!=='solo'||!/^[A-Z0-9]{4}$/.test(code))return;
+ if(VIEW.game&&liveGame()&&!S.mp&&!confirm('Leave your game against the bots to join your friend?'))return;
+ VIEW.game=false;VIEW.tab='tables';UI.v='home';UI.code=code;UI.codeSet=true;S.rules=false;render();
+ await mpJoin();
+}
+navigator.serviceWorker?.addEventListener('message',e=>{const c=e.data&&e.data.join;if(typeof c==='string')friendJoin(c)});
+function friendsHTML(){
+ const F=store.friends||[],canAlert='Notification' in window&&!CG.on&&isSecureContext,on=store.falert&&canAlert&&Notification.permission==='granted';
+ return `<h3 class="lh">Friends</h3>
+${F.length?`<ul class="tbls frl">${F.map(f=>{const L=FR.live[f.c],n=frName(f);
+  return `<li><span class="av" style="--c:${tCol(f.c)}" aria-hidden="true">${esc(n[0])}</span><span><span class="nm">${esc(n)}</span><span class="st">${L?`${esc(L.own?'At their own table':`At ${L.host}'s table`)} · ${esc(L.ok?frSeats(L):'Full')}`:'Not at a table'}</span></span>${L&&L.ok?`<button class="btn sm pri" data-a="frJoin" data-code="${esc(L.code)}" aria-label="Join ${esc(n)}">Join</button>`:`<button class="ib" data-a="frRm" data-c="${esc(f.c)}" aria-label="Remove ${esc(n)} from your friends">${svgI(P_X)}</button>`}</li>`}).join('')}</ul>`
+ :`<p class="tnone">Add friends and you get a heads-up whenever one of them is at a table with a free seat.</p>`}
+<p class="frme">Your friend code <span class="code">${myFc()}</span><button class="lk" data-a="frShare">Share</button></p>
+<div class="jn"><label class="fld"><span>Friend's code</span><input id="fFriend" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label><button class="btn" data-a="frAdd">Add friend</button></div>
+${UI.err&&UI.errAt==='friend'?`<p class="err" role="alert">${esc(UI.err)}</p>`:''}
+${F.length&&canAlert?`<p class="frme">${on?'Alerts also show when Six Down is in the background.':'Get alerts even when Six Down is in the background.'}<button class="lk" data-a="frAlert">${on?'Turn off':'Turn on'}</button></p>`:''}`;
+}
+function friendAdd(code,name){
+ const F=store.friends||[];code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!FCODE.test(code))return 'Friend codes are 6 letters and numbers. Ask your friend for theirs.';
+ if(code===myFc())return "That's your own friend code.";
+ if(F.some(f=>f.c===code))return 'Already in your friends.';
+ store.friends=[...F,{c:code,n:String(name||'').replace(/[<>&"'`]/g,'').trim().slice(0,12)}].slice(0,50);save();friendWatch();return '';
+}
+function friendAct(a,el){
+ if(a==='frAdd'){const e=friendAdd($('#fFriend')?.value);UI.err=e;UI.errAt=e?'friend':'';if(!e){const f=$('#fFriend');if(f)f.value='';tq.push('<span>Friend added</span>');toastNext()}render()}
+ else if(a==='frRm'){store.friends=(store.friends||[]).filter(f=>f.c!==el.dataset.c);save();render()}
+ else if(a==='frJoin')friendJoin(el.dataset.code);
+ else if(a==='frX')fnoteHide();
+ else if(a==='frAlert'){
+  if(store.falert&&Notification.permission==='granted'){store.falert=false;save();return render()}
+  Notification.requestPermission().then(p=>{store.falert=p==='granted';save();if(p==='denied'){UI.err='Alerts are blocked for this site. Allow notifications in your browser settings to turn them on.';UI.errAt='friend'}render()});
+ }
+ else if(a==='frShare'){
+  const u=CG.on?'':`${joinBase()}?friend=${myFc()}${store.name?`&n=${encodeURIComponent(store.name)}`:''}`,txt=`Add me on Six Down: my friend code is ${myFc()}.`;
+  const copy=()=>{const t=u||myFc(),done=()=>{tq.push(`<span>${u?'Link':'Code'} copied</span>`);toastNext()};if(navigator.clipboard&&isSecureContext)navigator.clipboard.writeText(t).then(done,()=>oldCopy(t,done));else oldCopy(t,done)};
+  if(navigator.share)navigator.share({title:'Six Down',text:txt,...(u?{url:u}:{})}).catch(e=>{if(e.name!=='AbortError')copy()});else copy();
+ }
+}
 function tablesHTML(){
  const T=UI.tables;
  if(T==null)return `<p class="tnone">Looking for tables…</p>`;
@@ -2748,6 +2855,8 @@ function mpReady(){
  const q=new URLSearchParams(location.search).get('join');
  if(q&&NET.mode==='solo'&&(!UI.v||UI.v==='home')){UI.v='home';VIEW.tab='tables';VIEW.game=false;UI.code=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);UI.codeSet=true}
  const cup=(new URLSearchParams(location.search).get('cup')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const fq=new URLSearchParams(location.search);
+ if(fq.get('friend')&&!UI.frDone){UI.frDone=true;const n=(fq.get('n')||'').slice(0,12),e=friendAdd(fq.get('friend'),n);if(!e){tq.push(`<span>${esc(n||'Friend')} added to your friends</span>`);toastNext()}}
  if(TCODE.test(cup)&&NET.mode==='solo'&&!UI.cupDone){UI.cupDone=true;VIEW.tab='tables';VIEW.game=false;UI.v='tour';UI.tc=cup}
  lastOv='';if(S)render();
 }

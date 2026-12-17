@@ -65,6 +65,10 @@ function newCode() {
   }
 }
 
+// a player's friend code: friends' phones spot it in the tables list
+const cleanFc = c => (/^[A-Z0-9]{6}$/.test(String(c || '')) ? String(c) : '');
+const friendsAt = r => Object.fromEntries(r.seats.filter(s => s && s.fc).map(s => [s.fc, s.name]));
+
 const cleanName = n => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 12);
 
 function lobby(room) {
@@ -115,7 +119,7 @@ async function api(req, res, url) {
   if (route === 'tables' && req.method === 'GET') {
     const tables = [...rooms.values()]
       .filter(r => r.seats[r.host] && r.seats[r.host].conn)
-      .map(r => ({ code: r.code, host: r.seats[r.host].name, free: r.seats.filter(s => !s).length, started: r.started, r: r.r || 0, over: !!r.over, open: r.open !== false }));
+      .map(r => ({ code: r.code, host: r.seats[r.host].name, free: r.seats.filter(s => !s).length, started: r.started, r: r.r || 0, over: !!r.over, open: r.open !== false, fr: friendsAt(r) }));
     return send(res, 200, { tables });
   }
 
@@ -159,7 +163,7 @@ async function api(req, res, url) {
     const name = cleanName(body.name) || 'Host';
     const code = newCode();
     const token = crypto.randomUUID();
-    rooms.set(code, { code, seats: [{ name, token, conn: null, last: Date.now() }, null, null, null], host: 0, ep: 0, started: false, touched: Date.now() });
+    rooms.set(code, { code, seats: [{ name, token, conn: null, last: Date.now(), fc: cleanFc(body.fc) }, null, null, null], host: 0, ep: 0, started: false, touched: Date.now() });
     return send(res, 200, { room: code, seat: 0, token });
   }
 
@@ -188,7 +192,7 @@ async function api(req, res, url) {
     if (free < 0) return send(res, 409, { error: 'full' });
     const name = cleanName(body.name) || `Player ${free + 1}`;
     const token = crypto.randomUUID();
-    room.seats[free] = { name, token, conn: null };
+    room.seats[free] = { name, token, conn: null, fc: cleanFc(body.fc) };
     room.touched = Date.now();
     broadcast(room, lobby(room));
     return send(res, 200, { room: room.code, seat: free, token, started: room.started });

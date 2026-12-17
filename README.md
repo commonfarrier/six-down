@@ -85,6 +85,10 @@ Opened from `node server.js`, the game uses that server and stays on your Wi-Fi.
 
 No build step and no dependencies. To play solo locally, serve the folder with any static server, for example `python -m http.server`, then open http://localhost:8000. For multiplayer, use `node server.js` instead.
 
+## Friends
+
+Everyone has a 6-character friend code under **Tables → Friends**. Add a friend by their code, or share yours as a link that adds you in one tap. While Six Down is open, it watches the open tables, and when a friend is at a table with a seat free, an alert slides in at the top with a **Join** button, on any screen and even during a game against the bots. The friends list shows where each friend is, too. Turn on background alerts to get a system notification while the game is in another tab or app. Alerts need Six Down to be open; nothing reaches a phone with the game closed.
+
 ## Tournaments
 
 Run a league for any number of players under **Tables → Start a tournament**. Give it a name, choose how many games each player plays (or no limit), and whether it ends when you end it or at a set date and time. Friends join with the 5-character code or the invite link, and go into the pool.

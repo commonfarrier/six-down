@@ -1,5 +1,5 @@
 // Six Down service worker: keeps the game playable offline.
-const V = 'six-down-v30';
+const V = 'six-down-v31';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -38,4 +38,15 @@ self.addEventListener('fetch', e => {
       return hit || net;
     })
   );
+});
+
+// A friend's-table alert was tapped: bring the game forward and join that table.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const code = e.notification.data && e.notification.data.join;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const c = list[0];
+    if (c) { if (code) c.postMessage({ join: code }); return c.focus(); }
+    return self.clients.openWindow(code ? './?join=' + code : './');
+  }));
 });
